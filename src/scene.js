@@ -15186,6 +15186,10 @@ const MG = !!PS.mogao;
 const YL = !!PS.park;
 const LH = !!PS.lighthouse;
 const YSH = !!PS.hermitage;
+const HW = !!PS.highway;
+const TB = !!PS.tibet;
+const RK = !!PS.rongkong;
+const VL = !!PS.village;
 
 const TV_X0 = -6.20, TV_X1 = 2.60;    // 进深 8.80（正面 +X）
 const TV_Z0 = -5.60, TV_Z1 = 5.60;    // 面阔 11.20
@@ -21711,12 +21715,1430 @@ function buildYsAll() {
     });
 }
 
+  /* ================= 第 29 套：川西秋日公路（highway / HW） =================
+   雪山 + 金黄落叶松林 + 双车道公路 + 波形护栏 + 河谷。
+   展台 64×44 米，公路自南向北通向雪山。
+   ==================================================================== */
+const HW_X0 = -32.0, HW_X1 = 32.0;
+const HW_Z0 = -22.0, HW_Z1 = 22.0;
+const HW_GY = 0.55, HW_BB = -1.60;
+
+function hwR(n) { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); }
+
+/* 公路中心线：自南（z 22）向北（z -14）微弯 */
+function hwCenter(z) {
+  const t = (HW_Z1 - z) / 40.0;          // 0..1
+  /* 南段缓弯，z < -1 之后向右（东）急弯，绕过雪山 */
+  const bend = Math.max(0, (-z - 1.0) / 9.0);
+  return -1.2 + Math.sin(t * 2.2) * 1.8 + t * 1.2 + bend * bend * 11.0;
+}
+
+/* ---------------- 展台 + 沥青路面 + 标线 ---------------- */
+function hwBase(b) {
+  const w = HW_X1 - HW_X0, d = HW_Z1 - HW_Z0;
+  const layers = [
+    ['hwSoil', HW_GY, HW_GY - 0.52],
+    ['hwSoilD', HW_GY - 0.52, HW_GY - 1.12],
+    ['hwBaseD', HW_GY - 1.12, HW_BB]
+  ];
+  layers.forEach(function (q) {
+    const hh = q[1] - q[2], yy = (q[1] + q[2]) / 2;
+    b.box(q[0], w - 0.02, hh, 0.03, 0, yy, HW_Z1 - 0.015);
+    b.box(q[0], w - 0.02, hh, 0.03, 0, yy, HW_Z0 + 0.015);
+    b.box(q[0], 0.03, hh, d - 0.02, HW_X1 - 0.015, yy, 0);
+    b.box(q[0], 0.03, hh, d - 0.02, HW_X0 + 0.015, yy, 0);
+  });
+  /* 草地与碎石坡 */
+  b.box('hwGrass', w - 0.1, 0.12, d - 0.1, 0, HW_GY + 0.05, 0);
+
+  /* 路面：沿中心线切 16 段，每段按切线旋转 */
+  const SEG = 22, ZA = HW_Z1, ZB = -19.0;
+  for (let i = 0; i < SEG; i++) {
+    const z0 = ZA + (ZB - ZA) * i / SEG;
+    const z1 = ZA + (ZB - ZA) * (i + 1) / SEG;
+    const x0 = hwCenter(z0), x1 = hwCenter(z1);
+    const len = Math.hypot(x1 - x0, z1 - z0) + 0.55;
+    const ang = Math.atan2(x1 - x0, z1 - z0);
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    b.box('hwAsphalt', 7.4, 0.14, len, mx, HW_GY + 0.10, mz, 0, ang, 0);
+    b.box('hwAsphaltD', 7.6, 0.10, len, mx, HW_GY + 0.04, mz, 0, ang, 0);
+    /* 双黄实线（两条，偏移 ±0.22） */
+    [-0.22, 0.22].forEach(function (off) {
+      b.box('hwLineY', 0.14, 0.03, len, mx + Math.cos(ang) * off, HW_GY + 0.18, mz - Math.sin(ang) * off, 0, ang, 0);
+    });
+    /* 白色边线 */
+    [-3.35, 3.35].forEach(function (off) {
+      b.box('hwLineW', 0.16, 0.03, len, mx + Math.cos(ang) * off, HW_GY + 0.18, mz - Math.sin(ang) * off, 0, ang, 0);
+    });
+  }
+  /* 路肩：碎石带 */
+  for (let i = 0; i < 40; i++) {
+    const zz = HW_Z1 - i * 0.95;
+    const cx = hwCenter(zz);
+    [-1, 1].forEach(function (sd) {
+      b.box('hwGravel', 1.1, 0.10, 0.9, cx + sd * 4.2, HW_GY + 0.08, zz, 0, hwR(i * 3.1 + sd) * 0.4, 0);
+    });
+  }
+}
+
+/* ---------------- 波形护栏（两侧） ---------------- */
+function hwGuard(b) {
+  const ZA = HW_Z1, ZB = -18.5, N = 34;
+  for (let i = 0; i < N; i++) {
+    const z0 = ZA + (ZB - ZA) * i / N;
+    const z1 = ZA + (ZB - ZA) * (i + 1) / N;
+    const x0 = hwCenter(z0), x1 = hwCenter(z1);
+    const len = Math.hypot(x1 - x0, z1 - z0) + 0.10;
+    const ang = Math.atan2(x1 - x0, z1 - z0);
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    [-1, 1].forEach(function (sd) {
+      const px = mx + Math.cos(ang) * sd * 4.05;
+      const pz = mz - Math.sin(ang) * sd * 4.05;
+      /* 波形梁：一段段接起来要重叠，别留缝（留缝就成枕木了） */
+      b.box('hwGuard', 0.06, 0.34, len + 0.34, px, HW_GY + 0.90, pz, 0, ang, 0);
+      b.box('hwGuardD', 0.08, 0.05, len + 0.34, px, HW_GY + 1.08, pz, 0, ang, 0);
+      b.box('hwGuardD', 0.08, 0.05, len + 0.34, px, HW_GY + 0.72, pz, 0, ang, 0);
+      /* 立柱：每 4 段一根 */
+      if (i % 4 === 0) {
+        b.box('hwGuardD', 0.13, 1.10, 0.15, px, HW_GY + 0.50, pz);
+      }
+    });
+  }
+}
+
+/* ---------------- 右侧河谷：碎石滩 + 水 ---------------- */
+function hwRiver(b) {
+  const cx = 18.0;
+  /* 河道：16 段短箱沿 z 弯曲，宽度也渐变，别做成几个蓝方块 */
+  for (let i = 0; i < 16; i++) {
+    const z = -19.0 + i * 2.55;
+    const rx = cx + Math.sin(z * 0.16 + 0.8) * 2.4;
+    const wd = 6.4 + Math.sin(i * 0.7) * 1.2;
+    b.box('hwBed', wd, 0.15, 3.25, rx, HW_GY + 0.05, z, 0, Math.sin(z * 0.16) * 0.10, 0);
+    b.box('hwWater', wd - 1.0, 0.05, 3.6, rx, HW_GY + 0.13, z, 0, Math.sin(z * 0.16) * 0.10, 0);
+    /* 岸边石 */
+    [-1, 1].forEach(function (sd) {
+      b.box(i % 3 ? 'hwStone' : 'hwStoneL', 0.55, 0.26, 1.1,
+        rx + sd * (wd / 2 + 0.3), HW_GY + 0.14, z + 0.4, 0, hwR(i * 3.1 + sd) * 1.2, 0);
+    });
+  }
+  /* 河滩卵石 */
+  for (let i = 0; i < 40; i++) {
+    const zz = -18 + (i % 20) * 2.0;
+    const sd = i < 20 ? -1 : 1;
+    b.sph(i % 3 ? 'hwStone' : 'hwStoneL', 0.25 + hwR(i * 3.7) * 0.55,
+      cx + sd * (2.6 + hwR(i * 5.1) * 3.2), HW_GY + 0.20, zz + hwR(i * 7.3) * 1.2, 1.3, 0.7, 1.1);
+  }
+  /* 河岸更低的滩地 */
+  b.box('hwGravel', 16.0, 0.10, 36.0, cx + 1.0, HW_GY + 0.04, 0);
+}
+
+/* ---------------- 路牌与电线杆 ---------------- */
+function hwProps(b) {
+  /* 蓝色指示牌：立在路左，面朝南 */
+  const sx = hwCenter(-4.0) - 5.0, sz = -4.0;
+  b.cyl('hwSteelD', 0.10, 0.12, 3.4, 6, sx - 0.9, HW_GY + 1.7, sz);
+  b.cyl('hwSteelD', 0.10, 0.12, 3.4, 6, sx + 0.9, HW_GY + 1.7, sz);
+  b.box('hwSignBlue', 2.9, 1.5, 0.12, sx, HW_GY + 3.4, sz + 0.06);
+  b.box('hwSignWhite', 2.6, 1.2, 0.04, sx, HW_GY + 3.4, sz + 0.14);
+  /* 牌面上的白线（示意路名） */
+  [[-0.6, 0.30], [-0.2, 0.22], [0.3, 0.30]].forEach(function (q) {
+    b.box('hwSignBlue', 1.0 - Math.abs(q[0]) * 0.4, q[1], 0.03, sx + q[0], HW_GY + 3.2, sz + 0.17);
+  });
+
+  /* 电线杆：右侧一排，杆顶横担 + 电线 */
+  for (let i = 0; i < 6; i++) {
+    const pz = 16 - i * 6.2;
+    const px = 9.4 + i * 0.25;
+    b.cyl('hwPole', 0.13, 0.17, 6.4, 6, px, HW_GY + 3.2, pz);
+    b.box('hwPole', 0.12, 0.10, 1.8, px, HW_GY + 6.2, pz);
+    if (i > 0) {
+      b.box('hwWire', 0.03, 0.03, 6.2, px - 0.1, HW_GY + 6.15, pz + 3.1);
+    }
+  }
+}
+
+/* ---------------- 雪山：岩体 + 雪顶 + 次峰 ---------------- */
+function hwPeak(b, x, z, R, H, snowT, seed) {
+  /* 岩锥：多面锥 + 顶点噪声，比球面更像山 */
+  const g = new T.ConeGeometry(R, H, 8, 4);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+    const a = Math.atan2(vz, vx);
+    const k = 1 + 0.11 * Math.sin(a * 5 + seed) + 0.06 * Math.sin(a * 11 + vy * 0.8 + seed * 2);
+    p.setX(i, vx * k);
+    p.setZ(i, vz * k);
+  }
+  g.computeVertexNormals();
+  g.translate(x, HW_GY + H / 2 - 0.4, z);
+  b.add('hwRock', g);
+  /* 雪顶：同轴小锥，从 snowT 高度罩到峰顶 */
+  const sh = H * snowT;
+  const s2 = new T.ConeGeometry(R * snowT * 1.04, sh, 8, 2);
+  const p2 = s2.attributes.position;
+  for (let i = 0; i < p2.count; i++) {
+    const vx = p2.getX(i), vz = p2.getZ(i);
+    const a = Math.atan2(vz, vx);
+    const k = 1 + 0.09 * Math.sin(a * 5 + seed) + 0.05 * Math.sin(a * 11 + seed * 2);
+    p2.setX(i, vx * k); p2.setZ(i, vz * k);
+  }
+  s2.computeVertexNormals();
+  s2.translate(x, HW_GY + H - sh / 2 - 0.4, z);
+  b.add('hwSnow', s2);
+}
+
+function hwSnowMountains(b) {
+  /* 主峰 + 左右次峰（锥形，上部覆雪） */
+  hwPeak(b, -2.0, -21.5, 8.6, 17.0, 0.40, 3.3);
+  hwPeak(b, -16.0, -19.0, 6.2, 11.5, 0.38, 5.7);
+  hwPeak(b, 17.5, -20.0, 5.6, 10.0, 0.36, 7.9);
+  /* 远处小山脊 */
+  hwPeak(b, -25.5, -17.0, 4.4, 6.5, 0.28, 27.3);
+  hwPeak(b, 26.0, -18.0, 4.0, 6.0, 0.26, 29.7);
+
+  /* 山脚碎石坡 */
+  for (let i = 0; i < 26; i++) {
+    b.sph(i % 3 ? 'hwRock' : 'hwStoneL', 0.5 + hwR(i * 3.1) * 0.9,
+      -26 + i * 2.1, HW_GY + 0.25, -12.0 + hwR(i * 5.7) * 3.0, 1.4, 0.7, 1.2);
+  }
+}
+
+/* ---------------- 金黄落叶松林 ---------------- */
+function hwLarch(b, x, z, hh, k) {
+  b.cyl('hwTrunk', 0.12, 0.18, hh * 0.55, 6, x, HW_GY + hh * 0.28, z);
+  /* 锥形树冠：三层，下大上小 */
+  [[0.62, 0.52], [0.80, 0.40], [0.95, 0.28]].forEach(function (q, i) {
+    const r = (1.05 - i * 0.26) * (hh / 6.5);
+    const cone = new T.ConeGeometry(r, hh * q[1], 8);
+    cone.translate(x, HW_GY + hh * q[0] + hh * q[1] * 0.35, z);
+    b.add(i === 1 && k % 3 === 0 ? 'hwLarchD' : 'hwLarch', cone);
+  });
+}
+
+function hwForest(b) {
+  /* 左侧坡林：靠路边稀、往里密 */
+  for (let i = 0; i < 26; i++) {
+    const z = -12 + (i % 13) * 2.6;
+    const lane = Math.floor(i / 13);
+    const x = hwCenter(z) - (7.5 + lane * 3.4 + hwR(i * 3.7) * 2.2);
+    if (x < HW_X0 + 2) continue;
+    hwLarch(b, x, z, 5.0 + hwR(i * 5.1) * 3.4, i);
+  }
+  /* 右侧坡林：在河对岸，更密 */
+  for (let i = 0; i < 30; i++) {
+    const z = -13 + (i % 15) * 2.2;
+    const lane = Math.floor(i / 15);
+    const x = 21.0 + lane * 3.0 + hwR(i * 7.3) * 2.4;
+    if (x > HW_X1 - 2) continue;
+    hwLarch(b, x, z, 4.6 + hwR(i * 9.1) * 3.6, i + 7);
+  }
+  /* 山脚零星几棵，拉出纵深 */
+  [[-9.0, -9.0, 4.4], [8.5, -10.5, 4.0], [-4.0, -11.5, 3.6], [12.0, -8.0, 3.8]]
+    .forEach(function (q, i) {
+      hwLarch(b, q[0], q[1], q[2], i + 31);
+    });
+}
+
+/* ---------------- 车辆 ---------------- */
+function hwCar(b, x, z, key, suv) {
+  const L = suv ? 4.5 : 4.3, W = 1.92, H = suv ? 0.92 : 0.76;
+  const y = HW_GY + 0.14;
+  /* 车身 */
+  b.box(key, W, H, L, x, y + 0.64 + H / 2, z);
+  /* 舱室 */
+  const ch = suv ? 0.86 : 0.64;
+  b.box(key, W * 0.90, ch, L * 0.50, x, y + 0.64 + H + ch / 2 - 0.06, z + 0.15);
+  /* 前后风挡与侧窗 */
+  b.box('hwGlass', W * 0.84, ch * 0.72, 0.10, x, y + 0.64 + H + ch / 2, z + 0.15 - L * 0.25);
+  b.box('hwGlass', W * 0.84, ch * 0.66, 0.10, x, y + 0.64 + H + ch / 2, z + 0.15 + L * 0.25);
+  [-1, 1].forEach(function (sd) {
+    b.box('hwGlass', 0.08, ch * 0.62, L * 0.40, x + sd * W * 0.46, y + 0.64 + H + ch / 2, z + 0.15);
+  });
+  /* 轮胎 */
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) {
+    b.cyl('hwTire', 0.36, 0.36, 0.26, 12, x + q[0] * W * 0.48, y + 0.46,
+      z + q[1] * L * 0.31, 0, 0, Math.PI / 2);
+    b.cyl('hwRim', 0.18, 0.18, 0.28, 8, x + q[0] * W * 0.48, y + 0.46,
+      z + q[1] * L * 0.31, 0, 0, Math.PI / 2);
+  });
+  /* 尾灯（朝南）与车牌 */
+  [-1, 1].forEach(function (sd) {
+    b.box('hwLight', 0.42, 0.13, 0.07, x + sd * W * 0.32, y + 0.94, z + L / 2 + 0.01);
+  });
+  b.box('hwPlate', 0.52, 0.15, 0.05, x, y + 0.70, z + L / 2 + 0.02);
+  /* 后视镜 */
+  [-1, 1].forEach(function (sd) {
+    b.box(key, 0.20, 0.12, 0.14, x + sd * (W / 2 + 0.10), y + 0.64 + H + 0.10, z - L * 0.18);
+  });
+}
+
+function hwCars(b) {
+  /* 近处深灰轿车（画面的主角车） */
+  hwCar(b, hwCenter(14.0), 14.0, 'hwCarDark', false);
+  /* 前方白色 SUV + 白色轿车 */
+  hwCar(b, hwCenter(7.2), 7.2, 'hwCarWhite', true);
+  hwCar(b, hwCenter(2.4), 2.4, 'hwCarWhite2', false);
+  /* 远处一辆（小一点，拉纵深） */
+  hwCar(b, hwCenter(-3.6) + 0.3, -3.6, 'hwCarWhite', false);
+}
+
+/* ---------------- 总装 ---------------- */
+function buildHwAll() {
+  const g = new T.Group();
+  scene.add(g);
+  const b = new Builder();
+
+  hwBase(b);
+  hwGuard(b);
+  hwRiver(b);
+  hwProps(b);
+  hwSnowMountains(b);
+  hwForest(b);
+  hwCars(b);
+
+  b.build(g, { noOutline: ['hwLarch', 'hwLarchD', 'hwGrass', 'hwWater'] });
+
+  /* 灯光：高原正午偏冷，逆光勾雪山 */
+  [[0, 9.0, 4.0, 6.0, 22.0], [0, 16.0, -14.0, 5.0, 24.0],
+   [-8, 3.0, 10.0, 3.2, 14.0], [10, 3.0, 6.0, 3.0, 14.0]]
+    .forEach(function (q) {
+      const lp = new T.PointLight(0xfff0d6, q[3], q[4], 2);
+      lp.position.set(q[0], q[1], q[2]);
+      scene.add(lp);
+    });
+}
+
+  /* ================= 第 30 套：藏传佛教寺庙（tibet / TB） =================
+   主殿白墙金顶、护法殿赭红墙、白塔群、五彩经幡、转经筒、僧舍排房。
+   展台 60×44 米，山门朝南（+z）。
+   ==================================================================== */
+const TB_X0 = -30.0, TB_X1 = 30.0;
+const TB_Z0 = -22.0, TB_Z1 = 22.0;
+const TB_GY = 0.55, TB_BB = -1.60;
+const TB_MX = 0.0, TB_MZ = -5.0;      // 主殿中心
+
+function tbR(n) { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); }
+
+/* 藏式梯形窗：上窄下宽的黑窗套 + 白色窗楣 */
+function tbWindow(b, x, y, z, w, h, ry, scale) {
+  const s = scale || 1;
+  const ww = w * s, hh = h * s;
+  /* 黑窗洞（三块拼出梯形） */
+  b.box('tbWin', ww * 0.72, hh, 0.12, x, y + hh / 2, z, 0, ry, 0);
+  b.box('tbWin', ww, hh * 0.55, 0.12, x, y + hh * 0.30, z, 0, ry, 0);
+  /* 白色窗楣（上沿）+ 窗台 */
+  b.box('tbWhite', ww + 0.24, 0.16, 0.16, x, y + hh + 0.10, z + 0.02, 0, ry, 0);
+  b.box('tbWhite', ww + 0.16, 0.12, 0.16, x, y - 0.06, z + 0.02, 0, ry, 0);
+  /* 窗楣上的短檐（藏式出挑） */
+  b.box('tbWoodD', ww + 0.40, 0.10, 0.34, x, y + hh + 0.24, z + 0.10, 0, ry, 0);
+}
+
+/* ---------------- 展台 ---------------- */
+function tbBase(b) {
+  const w = TB_X1 - TB_X0, d = TB_Z1 - TB_Z0;
+  const layers = [
+    ['tbSoil', TB_GY, TB_GY - 0.52],
+    ['tbSoilD', TB_GY - 0.52, TB_GY - 1.12],
+    ['tbBaseD', TB_GY - 1.12, TB_BB]
+  ];
+  layers.forEach(function (q) {
+    const hh = q[1] - q[2], yy = (q[1] + q[2]) / 2;
+    b.box(q[0], w - 0.02, hh, 0.03, 0, yy, TB_Z1 - 0.015);
+    b.box(q[0], w - 0.02, hh, 0.03, 0, yy, TB_Z0 + 0.015);
+    b.box(q[0], 0.03, hh, d - 0.02, TB_X1 - 0.015, yy, 0);
+    b.box(q[0], 0.03, hh, d - 0.02, TB_X0 + 0.015, yy, 0);
+  });
+  /* 高原草地：偏枯黄绿 */
+  b.box('tbGround', w - 0.1, 0.12, d - 0.1, 0, TB_GY + 0.05, 0);
+  /* 寺院广场：石板铺装 */
+  b.box('tbPave', 26.0, 0.10, 22.0, 0, TB_GY + 0.14, -1.0);
+  for (let i = 0; i < 26; i++) {
+    b.box('tbPaveD', 0.10, 0.04, 20.0, -13 + i * 1.04, TB_GY + 0.19, -1.0);
+  }
+  for (let i = 0; i < 20; i++) {
+    b.box('tbPaveD', 24.0, 0.04, 0.10, 0, TB_GY + 0.19, -11 + i * 1.06);
+  }
+}
+
+/* ---------------- 主殿：三层，逐层收进 ---------------- */
+function tbMainHall(b) {
+  const cx = TB_MX, cz = TB_MZ;
+  /* 台基三级 */
+  b.box('tbStoneL', 15.0, 0.46, 11.6, cx, TB_GY + 0.30, cz);
+  b.box('tbStoneL', 13.8, 0.38, 10.4, cx, TB_GY + 0.72, cz);
+  b.box('tbStone', 12.8, 0.30, 9.6, cx, TB_GY + 1.06, cz);
+  /* 前阶：七级 */
+  for (let i = 0; i < 7; i++) {
+    b.box('tbStoneL', 5.2, 0.20, 0.52, cx, TB_GY + 1.04 - i * 0.13, cz + 5.4 + i * 0.44);
+  }
+
+  /* 一层：白墙，高 4.2（藏式墙略收分：底宽顶窄） */
+  const Y0 = TB_GY + 1.21;
+  const L1 = { w: 11.6, d: 8.4, h: 4.2 };
+  b.box('tbWhite', L1.w, L1.h, L1.d, cx, Y0 + L1.h / 2, cz);
+  b.box('tbWhiteD', L1.w + 0.16, 0.30, L1.d + 0.16, cx, Y0 + L1.h - 0.15, cz);
+  /* 边玛檐：赭红带 + 白色小点 */
+  b.box('tbRedBrown', L1.w + 0.28, 0.62, L1.d + 0.28, cx, Y0 + L1.h + 0.31, cz);
+  for (let i = 0; i < 22; i++) {
+    const t = (i + 0.5) / 22 - 0.5;
+    b.box('tbWhite', 0.14, 0.14, 0.06, cx + t * L1.w, Y0 + L1.h + 0.31, cz + L1.d / 2 + 0.16);
+    b.box('tbWhite', 0.14, 0.14, 0.06, cx + t * L1.w, Y0 + L1.h + 0.31, cz - L1.d / 2 - 0.16);
+  }
+  /* 大门：藏式大门（黑框 + 红门 + 门楣） */
+  b.box('tbWin', 3.4, 3.5, 0.16, cx, Y0 + 1.75, cz + L1.d / 2 + 0.04);
+  b.box('tbDoor', 2.9, 3.1, 0.14, cx, Y0 + 1.55, cz + L1.d / 2 + 0.12);
+  b.box('tbRedBrown', 3.8, 0.34, 0.22, cx, Y0 + 3.62, cz + L1.d / 2 + 0.10);
+  b.box('tbGold', 3.4, 0.10, 0.10, cx, Y0 + 3.44, cz + L1.d / 2 + 0.14);
+  /* 门前台阶 */
+  for (let i = 0; i < 3; i++) {
+    b.box('tbStoneL', 3.6, 0.14, 0.42, cx, Y0 - 0.07 - i * 0.14, cz + L1.d / 2 + 1.0 + i * 0.40);
+  }
+  /* 一层窗：两侧各两扇 */
+  [-1, 1].forEach(function (sd) {
+    [0, 1].forEach(function (k) {
+      tbWindow(b, cx + sd * (2.6 + k * 1.8), Y0 + 1.9, cz + L1.d / 2 + 0.05, 0.95, 1.35, 0, 1);
+    });
+  });
+
+  /* 二层：略收，白墙 */
+  const Y1 = Y0 + L1.h + 0.62;
+  const L2 = { w: 9.8, d: 7.0, h: 3.4 };
+  b.box('tbWhite', L2.w, L2.h, L2.d, cx, Y1 + L2.h / 2, cz);
+  b.box('tbWhiteD', L2.w + 0.14, 0.26, L2.d + 0.14, cx, Y1 + L2.h - 0.13, cz);
+  b.box('tbRedBrown', L2.w + 0.24, 0.52, L2.d + 0.24, cx, Y1 + L2.h + 0.26, cz);
+  for (let i = 0; i < 16; i++) {
+    const t = (i + 0.5) / 16 - 0.5;
+    b.box('tbWhite', 0.12, 0.12, 0.05, cx + t * L2.w, Y1 + L2.h + 0.26, cz + L2.d / 2 + 0.14);
+  }
+  /* 二层窗：五扇 */
+  for (let i = 0; i < 5; i++) {
+    const px = cx - L2.w / 2 + (i + 0.5) * L2.w / 5;
+    tbWindow(b, px, Y1 + 1.5, cz + L2.d / 2 + 0.05, 0.78, 1.05, 0, 0.92);
+  }
+
+  /* 三层：赭红墙（护法层） */
+  const Y2 = Y1 + L2.h + 0.48;
+  const L3 = { w: 8.0, d: 5.6, h: 2.9 };
+  b.box('tbRed', L3.w, L3.h, L3.d, cx, Y2 + L3.h / 2, cz);
+  b.box('tbRedD', L3.w + 0.14, 0.24, L3.d + 0.14, cx, Y2 + L3.h - 0.12, cz);
+  b.box('tbGold', L3.w + 0.22, 0.16, L3.d + 0.22, cx, Y2 + L3.h + 0.10, cz);
+  /* 三层窗：三扇小窗 */
+  for (let i = 0; i < 3; i++) {
+    const px = cx - L3.w / 2 + (i + 0.5) * L3.w / 3;
+    tbWindow(b, px, Y2 + 1.2, cz + L3.d / 2 + 0.05, 0.66, 0.86, 0, 0.82);
+  }
+
+  /* 金顶：歇山 + 金宝顶 */
+  const TY = Y2 + L3.h + 0.18;
+  gdHipRoof(b, 'tbGold', 'tbGoldD', cx, cz, L3.w + 1.5, L3.d + 1.5, TY, TY + 2.4);
+  b.cyl('tbGold', 0.16, 0.26, 0.9, 10, cx, TY + 2.85, cz);
+  b.sph('tbGold', 0.30, cx, TY + 3.45, cz, 1, 1.2, 1);
+  b.cyl('tbGoldD', 0.05, 0.05, 1.0, 6, cx, TY + 4.1, cz);
+  /* 金鹿与法轮（屋顶标志） */
+  b.cyl('tbGold', 0.30, 0.34, 0.18, 12, cx, TY + 2.62, cz + 0.2);
+  [-1, 1].forEach(function (sd) {
+    b.box('tbGold', 0.22, 0.42, 0.60, cx + sd * 0.62, TY + 2.78, cz + 0.2, 0, 0, sd * 0.18);
+    b.box('tbGold', 0.14, 0.30, 0.16, cx + sd * 0.62, TY + 3.02, cz - 0.14);
+  });
+  return { top: TY + 4.6, cx: cx, cz: cz, L1: L1, Y0: Y0 };
+}
+
+/* ---------------- 山门 + 石阶 ---------------- */
+function tbGate(b) {
+  const gz = 17.0;
+  /* 两座门柱（藏式碉房式门楼） */
+  [-4.4, 4.4].forEach(function (dx) {
+    b.box('tbWhite', 3.0, 4.6, 3.0, dx, TB_GY + 2.30, gz);
+    b.box('tbRedBrown', 3.24, 0.54, 3.24, dx, TB_GY + 4.80, gz);
+    for (let i = 0; i < 5; i++) {
+      b.box('tbWhite', 0.12, 0.12, 0.05, dx - 1.2 + i * 0.6, TB_GY + 4.80, gz + 1.63);
+    }
+    /* 门柱小窗 */
+    tbWindow(b, dx, TB_GY + 2.6, gz + 1.52, 0.6, 0.8, 0, 0.8);
+  });
+  /* 横梁 + 门楣 + 金顶 */
+  b.box('tbWoodD', 11.8, 0.42, 1.0, 0, TB_GY + 4.72, gz);
+  gdHipRoof(b, 'tbGold', 'tbGoldD', 0, gz, 12.6, 3.6, TB_GY + 4.9, TB_GY + 6.7);
+  b.cyl('tbGold', 0.12, 0.18, 0.6, 8, 0, TB_GY + 7.0, gz);
+  b.sph('tbGold', 0.20, 0, TB_GY + 7.45, gz, 1, 1.2, 1);
+  /* 门洞前的石阶 */
+  for (let i = 0; i < 4; i++) {
+    b.box('tbStoneL', 8.0, 0.16, 0.5, 0, TB_GY + 0.10 - i * 0.02, gz + 2.4 + i * 0.44);
+  }
+  /* 山门两侧的矮墙 */
+  [-1, 1].forEach(function (sd) {
+    b.box('tbWhite', 9.0, 1.6, 0.6, sd * 10.4, TB_GY + 0.80, gz);
+    b.box('tbRedBrown', 9.2, 0.30, 0.72, sd * 10.4, TB_GY + 1.70, gz);
+  });
+}
+
+/* ---------------- 护法殿：赭红墙 ---------------- */
+function tbProtector(b, x, z) {
+  const W = 6.4, D = 5.2, H = 3.8;
+  b.box('tbStoneL', W + 1.0, 0.36, D + 1.0, x, TB_GY + 0.18, z);
+  b.box('tbStoneL', W + 0.5, 0.26, D + 0.5, x, TB_GY + 0.46, z);
+  b.box('tbRed', W, H, D, x, TB_GY + 0.60 + H / 2, z);
+  b.box('tbRedD', W + 0.14, 0.22, D + 0.14, x, TB_GY + 0.60 + H - 0.11, z);
+  /* 边玛檐 */
+  b.box('tbRedBrown', W + 0.26, 0.48, D + 0.26, x, TB_GY + 0.60 + H + 0.24, z);
+  for (let i = 0; i < 7; i++) {
+    b.box('tbWhite', 0.12, 0.12, 0.05, x - 2.6 + i * 0.86, TB_GY + 0.60 + H + 0.24, z + D / 2 + 0.15);
+  }
+  /* 门与两窗 */
+  b.box('tbWin', 1.5, 2.0, 0.14, x, TB_GY + 1.60, z + D / 2 + 0.04);
+  b.box('tbDoor', 1.2, 1.8, 0.12, x, TB_GY + 1.50, z + D / 2 + 0.10);
+  [-1, 1].forEach(function (sd) {
+    tbWindow(b, x + sd * 2.0, TB_GY + 2.0, z + D / 2 + 0.05, 0.6, 0.8, 0, 0.9);
+  });
+  /* 小歇山顶 */
+  gdHipRoof(b, 'tbGold', 'tbGoldD', x, z, W + 1.1, D + 1.1, TB_GY + 0.60 + H + 0.48, TB_GY + 0.60 + H + 1.9);
+  b.cyl('tbGold', 0.10, 0.15, 0.5, 8, x, TB_GY + 0.60 + H + 2.2, z);
+  b.sph('tbGold', 0.16, x, TB_GY + 0.60 + H + 2.5, z, 1, 1.2, 1);
+}
+
+/* ---------------- 白塔 ---------------- */
+function tbStupa(b, x, z, s) {
+  const k = s || 1;
+  /* 基座三级（方形） */
+  b.box('tbWhite', 2.6 * k, 0.34 * k, 2.6 * k, x, TB_GY + 0.17 * k, z);
+  b.box('tbWhiteD', 2.2 * k, 0.30 * k, 2.2 * k, x, TB_GY + 0.49 * k, z);
+  b.box('tbWhite', 1.8 * k, 0.26 * k, 1.8 * k, x, TB_GY + 0.77 * k, z);
+  /* 塔瓶：覆钵 */
+  b.sph('tbWhite', 0.95 * k, x, TB_GY + 1.55 * k, z, 1, 1.05, 1);
+  b.cyl('tbWhite', 0.52 * k, 0.62 * k, 0.30 * k, 14, x, TB_GY + 1.92 * k, z);
+  /* 相轮（细柱 + 三层伞盖） */
+  b.cyl('tbGold', 0.10 * k, 0.12 * k, 1.30 * k, 8, x, TB_GY + 2.72 * k, z);
+  [0, 1, 2].forEach(function (i) {
+    b.cyl('tbGoldD', (0.34 - i * 0.07) * k, (0.34 - i * 0.07) * k, 0.05 * k, 12,
+      x, TB_GY + (2.32 + i * 0.30) * k, z);
+  });
+  /* 塔刹：小金顶 */
+  b.sph('tbGold', 0.14 * k, x, TB_GY + 3.48 * k, z, 1, 1.4, 1);
+  b.cyl('tbGold', 0.04 * k, 0.04 * k, 0.30 * k, 5, x, TB_GY + 3.72 * k, z);
+}
+
+/* ---------------- 经幡：两点之间挂一串五色旗 ---------------- */
+function tbFlagLine(b, x0, y0, z0, x1, y1, z1, n) {
+  const cols = ['tbFlagB', 'tbFlagW', 'tbFlagR', 'tbFlagG', 'tbFlagY'];
+  const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  const ry = Math.atan2(dx, dz);
+  /* 主绳 */
+  b.box('tbRope', 0.03, 0.03, len, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, ry, 0);
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    const x = x0 + dx * t, z = z0 + dz * t;
+    const y = y0 + dy * t - Math.sin(t * Math.PI) * 0.55;
+    b.box(cols[i % 5], 0.36, 0.44, 0.04, x, y - 0.24, z, 0, ry, 0);
+  }
+}
+
+/* ---------------- 转经筒：主殿前廊一排 ---------------- */
+function tbPrayerWheels(b) {
+  const y = TB_GY + 1.28;
+  for (let i = 0; i < 12; i++) {
+    const x = -4.6 + i * 0.84;
+    /* 底座 + 筒身 + 顶饰 */
+    b.cyl('tbWoodD', 0.13, 0.15, 0.30, 8, x, y + 0.15, 1.9);
+    b.cyl('tbCopper', 0.20, 0.20, 0.72, 14, x, y + 0.68, 1.9);
+    b.cyl('tbCopperD', 0.21, 0.21, 0.06, 14, x, y + 0.34, 1.9);
+    b.cyl('tbCopperD', 0.21, 0.21, 0.06, 14, x, y + 1.02, 1.9);
+    b.sph('tbGold', 0.09, x, y + 1.10, 1.9, 1, 1.2, 1);
+    /* 筒身经文（深色竖条） */
+    b.box('tbCopperD', 0.06, 0.58, 0.03, x, y + 0.68, 2.10);
+  }
+  /* 廊柱：托住上方檐口 */
+  for (let i = 0; i < 5; i++) {
+    b.cyl('tbWoodD', 0.14, 0.15, 3.0, 8, -5.2 + i * 2.6, TB_GY + 2.60, 2.2);
+  }
+}
+
+/* ---------------- 僧舍：成排小白房 ---------------- */
+function tbDorms(b) {
+  const houses = [
+    [-17.5, 6.0], [-17.5, 1.5], [-17.5, -3.0],
+    [-17.5, -7.5], [-23.0, 4.0], [-23.0, -1.0], [-23.0, -5.5]
+  ];
+  houses.forEach(function (q, k) {
+    const x = q[0], z = q[1];
+    b.box('tbWhite', 4.4, 2.6, 3.4, x, TB_GY + 1.30, z);
+    b.box('tbWhite', 4.5, 0.52, 3.5, x, TB_GY + 2.78, z);
+    b.box('tbWhiteD', 4.62, 0.08, 3.62, x, TB_GY + 3.06, z);
+
+    /* 平顶上的小角 */
+    [-1, 1].forEach(function (sd) {
+      b.box('tbWhite', 0.36, 0.5, 0.36, x + sd * 2.0, TB_GY + 2.98, z + sd * 1.5);
+    });
+    /* 门与窗 */
+    b.box('tbDoor', 0.9, 1.8, 0.10, x - 1.0, TB_GY + 0.92, z + 1.72);
+    tbWindow(b, x + 1.0, TB_GY + 1.30, z + 1.72, 0.62, 0.62, 0, 0.85);
+    /* 门前小平台 */
+    b.box('tbPave', 4.8, 0.10, 1.2, x, TB_GY + 0.12, z + 2.4);
+  });
+}
+
+/* ---------------- 玛尼堆 + 旗杆 ---------------- */
+function tbMani(b, x, z) {
+  /* 石堆：层层递减 */
+  for (let i = 0; i < 12; i++) {
+    const t = i / 11;
+    const r = 1.5 - t * 1.0;
+    const n = 8 - Math.floor(t * 5);
+    for (let k = 0; k < n; k++) {
+      const a = k / n * Math.PI * 2 + i * 0.5;
+      b.box(i % 3 ? 'tbStone' : 'tbStoneL', 0.34, 0.22, 0.30,
+        x + Math.cos(a) * r, TB_GY + 0.22 + i * 0.16, z + Math.sin(a) * r,
+        0, a, 0);
+    }
+  }
+  /* 顶上插经幡杆 */
+  b.cyl('tbWoodD', 0.06, 0.08, 3.2, 6, x, TB_GY + 2.6, z);
+  [-1, 1].forEach(function (sd) {
+    tbFlagLine(b, x, TB_GY + 4.0, z, x + sd * 3.2, TB_GY + 2.2, z + 2.4, 7);
+  });
+}
+
+/* ---------------- 人物 ---------------- */
+function tbPeople(b) {
+  const base = { skin: 'tbSkin', hair: 'tbHair', ink: 'tbInk', belt: 'tbBelt', shoe: 'tbShoe', hat: 'none' };
+  function F(o) {
+    const q = {};
+    for (const k in base) q[k] = base[k];
+    for (const k in o) q[k] = o[k];
+    q.b = b;
+    buildFig(q);
+  }
+  const G = TB_GY + 0.12;
+  /* 僧人：赭红僧袍 */
+  [[-1.4, 6.0, 0.4], [2.0, 4.0, 2.8], [-3.0, 8.5, 1.6], [4.5, 9.0, 0.9]].forEach(function (q, i) {
+    F({ x: q[0], y: G, z: q[1], ry: q[2], s: 0.94, coat: 'tbRobeMonk', hat: 'none' });
+  });
+  /* 信徒：深色藏袍 */
+  [[-6.0, 12.0, 0.2], [6.5, 11.5, 3.0], [-9.0, 9.0, 1.2], [10.0, 12.5, 2.2], [1.0, 14.0, 0.6]]
+    .forEach(function (q, i) {
+      F({ x: q[0], y: G, z: q[1], ry: q[2], s: 0.92 + (i % 3) * 0.03,
+        coat: i % 2 ? 'tbRobeA' : 'tbRobeB', hat: 'cap', hatKey: 'tbHat' });
+    });
+}
+
+/* ---------------- 总装 ---------------- */
+function buildTbAll() {
+  const g = new T.Group();
+  scene.add(g);
+  const b = new Builder();
+
+  tbBase(b);
+  const hall = tbMainHall(b);
+  tbGate(b);
+  tbProtector(b, 15.5, -7.5);
+  /* 白塔：山门内两侧 + 主殿前两座 + 东侧一座 */
+  tbStupa(b, -7.6, 13.0, 1.0);
+  tbStupa(b, 7.6, 13.0, 1.0);
+  tbStupa(b, -9.4, 1.5, 0.85);
+  tbStupa(b, 9.4, 1.5, 0.85);
+  tbStupa(b, 19.0, 2.0, 0.75);
+  /* 经幡：从主殿金顶拉向四角 */
+  const ty = hall.top - 1.2;
+  tbFlagLine(b, 0, ty, TB_MZ, -12.0, TB_GY + 3.0, 12.0, 12);
+  tbFlagLine(b, 0, ty, TB_MZ, 12.0, TB_GY + 3.0, 12.0, 12);
+  tbFlagLine(b, 0, ty, TB_MZ, -14.0, TB_GY + 3.4, -12.0, 11);
+  tbFlagLine(b, 0, ty, TB_MZ, 14.0, TB_GY + 3.4, -12.0, 11);
+  tbPrayerWheels(b);
+  tbDorms(b);
+  tbMani(b, -11.5, 16.0);
+  tbPeople(b);
+
+  b.build(g, { noOutline: ['tbGround', 'tbFlagB', 'tbFlagW', 'tbFlagR', 'tbFlagG', 'tbFlagY'] });
+
+  /* 灯光：高原强光 + 金顶反光 */
+  [[0, 6.0, 10.0, 7.0, 22.0], [0, 14.0, -5.0, 5.0, 20.0],
+   [-16, 3.0, 2.0, 3.4, 14.0], [16, 3.0, -7.0, 3.0, 12.0], [0, 3.0, 17.0, 2.6, 12.0]]
+    .forEach(function (q) {
+      const lp = new T.PointLight(0xfff0d0, q[3], q[4], 2);
+      lp.position.set(q[0], q[1], q[2]);
+      scene.add(lp);
+    });
+}
+
+  /* ================= 第 31 套：崩科式藏式民居（rongkong / RK） =================
+   川西 / 藏东的井干式碉房：底层石墙、二层原木横叠 + 挑廊、三层开敞晒台、平顶经幡。
+   展台 56×40 米，院门朝南（+z）。
+   ==================================================================== */
+const RK_X0 = -28.0, RK_X1 = 28.0;
+const RK_Z0 = -20.0, RK_Z1 = 20.0;
+const RK_GY = 0.55, RK_BB = -1.60;
+const RK_MX = -1.0, RK_MZ = -2.0;      // 主屋中心
+
+function rkR(n) { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); }
+
+/* 藏式梯形窗（黑套 + 白楣 + 出挑短檐） */
+function rkWindow(b, x, y, z, w, h, ry) {
+  b.box('rkWin', w * 0.74, h, 0.12, x, y + h / 2, z, 0, ry, 0);
+  b.box('rkWin', w, h * 0.52, 0.12, x, y + h * 0.28, z, 0, ry, 0);
+  b.box('rkWhite', w + 0.22, 0.14, 0.15, x, y + h + 0.09, z + 0.02, 0, ry, 0);
+  b.box('rkWoodD', w + 0.36, 0.09, 0.30, x, y + h + 0.21, z + 0.10, 0, ry, 0);
+}
+
+/* 井干墙：一根根原木横叠（横截面方中带圆，用扁 box 表现） */
+function rkLogWall(b, cx, cz, len, dir, y0, y1, thick, skip) {
+  /* dir: 'x' 沿 x 铺（前后墙）；'z' 沿 z 铺（侧墙） */
+  const rows = Math.max(3, Math.round((y1 - y0) / 0.24));
+  for (let r = 0; r < rows; r++) {
+    const y = y0 + (r + 0.5) * (y1 - y0) / rows;
+    const hOff = (r % 2 ? 0.05 : -0.05);
+    if (dir === 'x') {
+      const segs = skip || [[-len / 2, len / 2]];
+      segs.forEach(function (sg) {
+        b.box(r % 3 === 0 ? 'rkLogL' : (r % 3 === 1 ? 'rkLog' : 'rkLogD'),
+          sg[1] - sg[0], 0.21, thick, cx + (sg[0] + sg[1]) / 2, y, cz + hOff);
+      });
+    } else {
+      b.box(r % 3 === 0 ? 'rkLogL' : (r % 3 === 1 ? 'rkLog' : 'rkLogD'),
+        thick, 0.21, len, cx + hOff, y, cz);
+    }
+  }
+  /* 转角咬合：四角各一根竖向短木，压住叠层 */
+}
+
+/* ---------------- 展台 + 院子 ---------------- */
+function rkBase(b) {
+  const w = RK_X1 - RK_X0, d = RK_Z1 - RK_Z0;
+  const layers = [
+    ['rkSoil', RK_GY, RK_GY - 0.52],
+    ['rkSoilD', RK_GY - 0.52, RK_GY - 1.12],
+    ['rkBaseD', RK_GY - 1.12, RK_BB]
+  ];
+  layers.forEach(function (q) {
+    const hh = q[1] - q[2], yy = (q[1] + q[2]) / 2;
+    b.box(q[0], w - 0.02, hh, 0.03, 0, yy, RK_Z1 - 0.015);
+    b.box(q[0], w - 0.02, hh, 0.03, 0, yy, RK_Z0 + 0.015);
+    b.box(q[0], 0.03, hh, d - 0.02, RK_X1 - 0.015, yy, 0);
+    b.box(q[0], 0.03, hh, d - 0.02, RK_X0 + 0.015, yy, 0);
+  });
+  /* 高原草甸：枯黄带绿 */
+  b.box('rkGrass', w - 0.1, 0.12, d - 0.1, 0, RK_GY + 0.05, 0);
+  /* 院坝：夯实土（深于草地） */
+  b.box('rkMud', 22.0, 0.10, 17.0, -1.0, RK_GY + 0.13, -1.0);
+  for (let i = 0; i < 16; i++) {
+    b.box('rkMudD', 1.2, 0.03, 0.8, -10 + i * 1.3, RK_GY + 0.19, -7 + (i % 4) * 3.2);
+  }
+}
+
+/* ---------------- 主屋：三层崩科 ---------------- */
+function rkMainHouse(b) {
+  const cx = RK_MX, cz = RK_MZ;
+  const W = 10.4, D = 8.2;
+  /* 基础与底层石墙（畜圈 / 储藏，朝南开小门） */
+  b.box('rkStoneL', W + 1.0, 0.34, D + 1.0, cx, RK_GY + 0.22, cz);
+  const Y0 = RK_GY + 0.39;
+  const H1 = 2.10;
+  b.box('rkStone', W, H1, D, cx, Y0 + H1 / 2, cz);
+  /* 石墙肌理：横向石缝 */
+  for (let i = 0; i < 5; i++) {
+    b.box('rkStoneD', W + 0.04, 0.05, D + 0.04, cx, Y0 + 0.30 + i * 0.40, cz);
+  }
+  /* 底层小门 + 两小窗 */
+  b.box('rkDoorDark', 1.2, 1.5, 0.14, cx + 1.4, Y0 + 0.75, cz + D / 2 + 0.04);
+  [-2.6, -1.0].forEach(function (dx) {
+    b.box('rkWin', 0.5, 0.42, 0.12, cx + dx, Y0 + 1.30, cz + D / 2 + 0.04);
+  });
+
+  /* 二层：原木井干墙 + 挑廊 */
+  const Y1 = Y0 + H1;
+  const H2 = 3.30;
+  const segsFront = [[-W / 2, -3.6], [-2.2, 1.0], [2.4, W / 2]];
+  rkLogWall(b, cx, cz + D / 2 - 0.16, W, 'x', Y1, Y1 + H2, 0.34, segsFront);
+  rkLogWall(b, cx, cz - D / 2 + 0.16, W, 'x', Y1, Y1 + H2, 0.34, null);
+  rkLogWall(b, cx - W / 2 + 0.16, cz, D - 0.3, 'z', Y1, Y1 + H2, 0.34, null);
+  rkLogWall(b, cx + W / 2 - 0.16, cz, D - 0.3, 'z', Y1, Y1 + H2, 0.34, null);
+  /* 门窗：中间大门 + 两侧窗 */
+  b.box('rkWin', 2.6, 2.4, 0.14, cx - 0.6, Y1 + 1.20, cz + D / 2 + 0.02);
+  b.box('rkDoor', 2.2, 2.1, 0.12, cx - 0.6, Y1 + 1.05, cz + D / 2 + 0.08);
+  b.box('rkWhite', 2.9, 0.12, 0.16, cx - 0.6, Y1 + 2.46, cz + D / 2 + 0.06);
+  rkWindow(b, cx - 4.0, Y1 + 1.10, cz + D / 2 + 0.02, 0.82, 1.05, 0);
+  rkWindow(b, cx + 3.1, Y1 + 1.10, cz + D / 2 + 0.02, 0.82, 1.05, 0);
+  /* 侧墙窗 */
+  rkWindow(b, cx - W / 2 - 0.02, Y1 + 1.20, cz - 1.2, 0.72, 0.95, Math.PI / 2);
+  rkWindow(b, cx + W / 2 + 0.02, Y1 + 1.20, cz - 1.2, 0.72, 0.95, Math.PI / 2);
+
+  /* 挑廊：前挑 1.1 米 */
+  const PY = Y1 + H2 - 0.10;
+  const pz = cz + D / 2 + 1.0;
+  b.box('rkWood', W + 0.8, 0.16, 2.2, cx, PY, cz + D / 2 + 0.55);
+  b.box('rkLogD', W + 0.8, 0.10, 0.22, cx, PY - 0.13, cz + D / 2 + 1.60);
+  /* 斜撑（三根） */
+  [-3.6, 0, 3.6].forEach(function (dx) {
+    b.cyl('rkBeam', 0.10, 0.12, 1.9, 6, cx + dx, PY - 0.55, cz + D / 2 + 0.55, 0.75, 0, 0);
+  });
+  /* 栏杆：立柱 + 上下横杆 */
+  b.box('rkWoodD', W + 0.8, 0.08, 0.09, cx, PY + 0.92, pz);
+  b.box('rkWoodD', W + 0.8, 0.07, 0.08, cx, PY + 0.52, pz);
+  for (let i = 0; i < 17; i++) {
+    b.box('rkWoodD', 0.055, 0.42, 0.055, cx - (W + 0.6) / 2 + i * (W + 0.6) / 16, PY + 0.74, pz);
+  }
+  /* 廊下挂的辣椒串 / 玉米串（两串） */
+  [-3.0, 2.8].forEach(function (dx, k) {
+    b.box(k ? 'rkCorn' : 'rkChili', 0.26, 0.62, 0.26, cx + dx, PY - 0.42, cz + D / 2 + 1.45);
+  });
+
+  /* 三层：半开敞晒台（后墙 + 两侧矮墙 + 前柱） */
+  const Y2 = Y1 + H2;
+  const H3 = 2.20;
+  rkLogWall(b, cx, cz - D / 2 + 0.16, W - 0.4, 'x', Y2, Y2 + H3, 0.32, null);
+  rkLogWall(b, cx - W / 2 + 0.16, cz, D - 0.6, 'z', Y2, Y2 + H3, 0.30, null);
+  rkLogWall(b, cx + W / 2 - 0.16, cz, D - 0.6, 'z', Y2, Y2 + H3, 0.30, null);
+  /* 前檐四柱 */
+  [-1, 0, 1].forEach(function (sd) {
+    b.cyl('rkBeam', 0.14, 0.15, H3, 8, cx + sd * (W / 2 - 0.5), Y2 + H3 / 2, cz + D / 2 - 0.25);
+  });
+  /* 三层前栏杆 */
+  b.box('rkWoodD', W - 0.6, 0.08, 0.10, cx, Y2 + 0.95, cz + D / 2 - 0.25);
+  for (let i = 0; i < 14; i++) {
+    b.box('rkWoodD', 0.06, 0.50, 0.06, cx - (W - 1.0) / 2 + i * (W - 1.0) / 13, Y2 + 0.72, cz + D / 2 - 0.25);
+  }
+  /* 三层室内：小经堂（后部封闭） */
+  b.box('rkWood', W - 1.4, 0.14, 2.0, cx, Y2 + 0.10, cz - D / 2 + 1.3);
+  b.box('rkWhite', 3.0, 1.5, 0.14, cx, Y2 + 0.85, cz - D / 2 + 2.3);
+  b.box('rkRed', 1.2, 1.9, 0.12, cx, Y2 + 1.05, cz - D / 2 + 0.35);
+
+  /* 平顶：木梁 + 阿嘎土 + 边玛檐 */
+  const RY = Y2 + H3;
+  for (let i = 0; i < 9; i++) {
+    b.box('rkBeam', 0.16, 0.16, D + 0.4, cx - W / 2 + 0.3 + i * (W - 0.6) / 8, RY + 0.08, cz);
+  }
+  b.box('rkRoof', W + 0.7, 0.22, D + 0.7, cx, RY + 0.27, cz);
+  b.box('rkRoofD', W + 0.7, 0.12, D + 0.7, cx, RY + 0.42, cz);
+  /* 边玛檐：赭红一圈 + 白点 */
+  /* 边玛檐是四周一圈女儿墙，不是整块盖板（盖板会把屋顶全糊成红色） */
+  b.box('rkRedBrown', W + 0.9, 0.30, 0.34, cx, RY + 0.52, cz + (D + 0.9) / 2 - 0.17);
+  b.box('rkRedBrown', W + 0.9, 0.30, 0.34, cx, RY + 0.52, cz - (D + 0.9) / 2 + 0.17);
+  b.box('rkRedBrown', 0.34, 0.30, D + 0.9, cx - (W + 0.9) / 2 + 0.17, RY + 0.52, cz);
+  b.box('rkRedBrown', 0.34, 0.30, D + 0.9, cx + (W + 0.9) / 2 - 0.17, RY + 0.52, cz);
+  for (let i = 0; i < 13; i++) {
+    const t = (i + 0.5) / 13 - 0.5;
+    b.box('rkWhite', 0.11, 0.11, 0.05, cx + t * (W + 0.7), RY + 0.52, cz + (D + 0.9) / 2);
+    b.box('rkWhite', 0.11, 0.11, 0.05, cx + t * (W + 0.7), RY + 0.52, cz - (D + 0.9) / 2);
+  }
+  /* 屋顶晒架：两根横杆 + 挂着的青稞 */
+  b.cyl('rkBeam', 0.06, 0.06, 3.6, 5, cx - 2.0, RY + 1.30, cz - 1.0, 0, 0, Math.PI / 2);
+  b.cyl('rkBeam', 0.06, 0.06, 3.6, 5, cx + 2.0, RY + 1.30, cz - 1.0, 0, 0, Math.PI / 2);
+  [-1.4, -0.4, 0.6, 1.6].forEach(function (dx, k) {
+    b.box('rkBarley', 0.30, 0.70, 0.24, cx + dx, RY + 0.95, cz - 1.0, 0, 0, (k % 2 ? 0.06 : -0.06));
+  });
+  /* 屋顶四角经幡杆 */
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q, k) {
+    const px = cx + q[0] * (W / 2 + 0.2), pz2 = cz + q[1] * (D / 2 + 0.2);
+    b.cyl('rkBeam', 0.06, 0.08, 2.8, 6, px, RY + 1.7, pz2);
+    b.box('rkGold', 0.14, 0.22, 0.14, px, RY + 3.15, pz2);
+    b.box(k % 2 ? 'rkFlagR' : 'rkFlagY', 0.28, 0.44, 0.04, px + 0.16, RY + 2.85, pz2);
+  });
+  return { top: RY + 3.4, cx: cx, cz: cz, W: W, D: D, RY: RY, PY: PY };
+}
+
+/* ---------------- 院墙 + 院门 ---------------- */
+function rkYard(b) {
+  const x0 = -13.0, x1 = 11.0, z0 = -10.5, z1 = 8.5;
+  function wallRun(cx, cz, len, dir, gap) {
+    const H = 1.15, th = 0.46;
+    const n = Math.round(len / 1.5);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n - 0.5;
+      const px = dir === 'x' ? cx + t * len : cx;
+      const pz = dir === 'x' ? cz : cz + t * len;
+      if (gap && Math.abs((dir === 'x' ? px : pz) - gap[0]) < gap[1]) continue;
+      b.box((i % 3) ? 'rkStone' : 'rkStoneL', dir === 'x' ? len / n - 0.06 : th,
+        H, dir === 'x' ? th : len / n - 0.06, px, RK_GY + H / 2 + 0.10, pz);
+      b.box('rkWhite', dir === 'x' ? len / n - 0.04 : th + 0.08,
+        0.12, dir === 'x' ? th + 0.08 : len / n - 0.04, px, RK_GY + H + 0.16, pz);
+      /* 墙头压碎石 */
+      b.box('rkStoneD', dir === 'x' ? 0.30 : 0.22, 0.14, dir === 'x' ? 0.22 : 0.30,
+        px + (dir === 'x' ? 0 : 0.1), RK_GY + H + 0.28, pz + (dir === 'x' ? 0.1 : 0));
+    }
+  }
+  wallRun((x0 + x1) / 2, z0, x1 - x0, 'x', null);
+  wallRun(x0, (z0 + z1) / 2, z1 - z0, 'z', null);
+  wallRun(x1, (z0 + z1) / 2, z1 - z0, 'z', null);
+  wallRun((x0 + x1) / 2, z1, x1 - x0, 'x', [-1.0, 2.2]);
+  /* 院门：两柱 + 木门 + 门楣 */
+  const gz = z1;
+  [-3.2, 3.2].forEach(function (dx) {
+    b.box('rkStoneL', 0.62, 2.4, 0.62, -1.0 + dx, RK_GY + 1.20, gz);
+    b.box('rkWhite', 0.70, 0.14, 0.70, -1.0 + dx, RK_GY + 2.45, gz);
+  });
+  b.box('rkBeam', 7.4, 0.24, 0.34, -1.0, RK_GY + 2.52, gz);
+  b.box('rkRoof', 8.0, 0.16, 1.2, -1.0, RK_GY + 2.72, gz);
+  /* 门扇：两片木门 */
+  [-1, 1].forEach(function (sd) {
+    b.box('rkDoor', 1.9, 2.0, 0.14, -1.0 + sd * 0.95, RK_GY + 1.10, gz - 0.10);
+    b.box('rkWoodD', 1.9, 0.10, 0.16, -1.0 + sd * 0.95, RK_GY + 1.60, gz - 0.10);
+  });
+}
+
+/* ---------------- 副屋：两层小崩科 ---------------- */
+function rkSmallHouse(b, x, z, W, D, ry) {
+  const Y0 = RK_GY + 0.20;
+  const H1 = 1.85, H2 = 2.60;
+  b.box('rkStoneL', W + 0.7, 0.28, D + 0.7, x, RK_GY + 0.16, z);
+  b.box('rkStone', W, H1, D, x, Y0 + H1 / 2, z);
+  for (let i = 0; i < 4; i++) {
+    b.box('rkStoneD', W + 0.04, 0.05, D + 0.04, x, Y0 + 0.34 + i * 0.42, z);
+  }
+  b.box('rkDoorDark', 1.0, 1.3, 0.12, x + 0.8, Y0 + 0.65, z + D / 2 + 0.04);
+  const Y1 = Y0 + H1;
+  rkLogWall(b, x, z + D / 2 - 0.15, W, 'x', Y1, Y1 + H2, 0.30, [[-W / 2, -0.9], [1.4, W / 2]]);
+  rkLogWall(b, x, z - D / 2 + 0.15, W, 'x', Y1, Y1 + H2, 0.30, null);
+  rkLogWall(b, x - W / 2 + 0.15, z, D - 0.28, 'z', Y1, Y1 + H2, 0.30, null);
+  rkLogWall(b, x + W / 2 - 0.15, z, D - 0.28, 'z', Y1, Y1 + H2, 0.30, null);
+  b.box('rkDoor', 1.6, 1.8, 0.12, x + 0.2, Y1 + 0.90, z + D / 2 + 0.04);
+  rkWindow(b, x - 1.6, Y1 + 0.85, z + D / 2 + 0.02, 0.68, 0.85, 0);
+  /* 平顶 + 边玛檐 */
+  const RY = Y1 + H2;
+  for (let i = 0; i < 6; i++) {
+    b.box('rkBeam', 0.14, 0.14, D + 0.3, x - W / 2 + 0.3 + i * (W - 0.6) / 5, RY + 0.07, z);
+  }
+  b.box('rkRoof', W + 0.6, 0.18, D + 0.6, x, RY + 0.22, z);
+  b.box('rkRedBrown', W + 0.8, 0.24, 0.30, x, RY + 0.40, z + (D + 0.8) / 2 - 0.15);
+  b.box('rkRedBrown', W + 0.8, 0.24, 0.30, x, RY + 0.40, z - (D + 0.8) / 2 + 0.15);
+  b.box('rkRedBrown', 0.30, 0.24, D + 0.8, x - (W + 0.8) / 2 + 0.15, RY + 0.40, z);
+  b.box('rkRedBrown', 0.30, 0.24, D + 0.8, x + (W + 0.8) / 2 - 0.15, RY + 0.40, z);
+  for (let i = 0; i < 6; i++) {
+    b.box('rkWhite', 0.10, 0.10, 0.05, x - W / 2 + 0.4 + i * (W - 0.8) / 5, RY + 0.40, z + (D + 0.8) / 2);
+  }
+  /* 屋顶一角经幡杆 */
+  b.cyl('rkBeam', 0.05, 0.07, 2.2, 6, x + W / 2 - 0.3, RY + 1.30, z - D / 2 + 0.3);
+  b.box('rkFlagB', 0.26, 0.40, 0.04, x + W / 2 - 0.14, RY + 1.90, z - D / 2 + 0.3);
+}
+
+/* ---------------- 青稞架 ---------------- */
+function rkBarleyRack(b, x, z) {
+  const H = 4.0, W = 4.6, D = 2.4;
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) {
+    b.cyl('rkBeam', 0.09, 0.12, H, 6, x + q[0] * W / 2, RK_GY + H / 2, z + q[1] * D / 2);
+    b.cyl('rkBeam', 0.06, 0.08, H, 5, x + q[0] * W / 2 * 0.5, RK_GY + H / 2, z + q[1] * D / 2 * 0.5);
+  });
+  [H * 0.55, H * 0.80, H * 0.97].forEach(function (h, k) {
+    b.cyl('rkBeam', 0.06, 0.06, W + 0.4, 5, x, RK_GY + h, z - D / 2, 0, 0, Math.PI / 2);
+    b.cyl('rkBeam', 0.06, 0.06, W + 0.4, 5, x, RK_GY + h, z + D / 2, 0, 0, Math.PI / 2);
+    /* 挂着的青稞束 */
+    for (let i = 0; i < 7; i++) {
+      const px = x - W / 2 + (i + 0.5) * W / 7;
+      b.box('rkBarley', 0.34, 0.62, 0.26, px, RK_GY + h - 0.42, z - D / 2 + 0.1,
+        0, 0, (k % 2 ? 0.05 : -0.05));
+      if (k > 0) {
+        b.box('rkBarleyD', 0.34, 0.58, 0.26, px, RK_GY + h - 0.40, z + D / 2 - 0.1,
+          0, 0, (k % 2 ? -0.05 : 0.05));
+      }
+    }
+  });
+}
+
+/* ---------------- 柴垛 + 牛粪饼墙 ---------------- */
+function rkFuel(b) {
+  /* 柴垛：交叉叠放 */
+  const x = 6.8, z = 6.0;
+  for (let r = 0; r < 7; r++) {
+    for (let i = 0; i < 5; i++) {
+      b.cyl(r % 2 ? 'rkLogL' : 'rkLogD', 0.11, 0.12, 1.5, 6,
+        x + (r % 2 ? 0.10 : -0.10), RK_GY + 0.18 + r * 0.21, z - 1.0 + i * 0.5,
+        0, 0, Math.PI / 2);
+    }
+  }
+  /* 牛粪饼墙：一堵短墙 + 圆饼 */
+  const wx = -10.6, wz = 6.6;
+  b.box('rkStoneD', 3.2, 0.20, 0.5, wx, RK_GY + 0.10, wz);
+  for (let r = 0; r < 4; r++) {
+    for (let i = 0; i < 9; i++) {
+      b.cyl('rkDung', 0.15, 0.15, 0.06, 8, wx - 1.3 + i * 0.32,
+        RK_GY + 0.26 + r * 0.30, wz + (r % 2 ? 0.02 : -0.02), Math.PI / 2, 0, 0);
+    }
+  }
+}
+
+/* ---------------- 牦牛 ---------------- */
+function rkYak(b, x, z, ry) {
+  const y = RK_GY;
+  /* 身体（黑色，蓬松） */
+  b.sph('rkYak', 1.0, x, y + 1.05, z, 1.45, 0.92, 0.88);
+  b.sph('rkYakD', 0.62, x - 0.5, y + 1.20, z, 1.2, 0.8, 0.9);
+  /* 头 */
+  b.sph('rkYak', 0.44, x + 1.05, y + 1.10, z + (ry ? 0.1 : 0), 1.05, 0.95, 0.95);
+  b.box('rkYakD', 0.30, 0.34, 0.42, x + 1.42, y + 1.02, z);
+  /* 角 */
+  [-1, 1].forEach(function (sd) {
+    b.box('rkHorn', 0.10, 0.34, 0.10, x + 1.12, y + 1.40, z + sd * 0.24, 0, 0, sd * 0.5);
+    b.box('rkHorn', 0.24, 0.10, 0.10, x + 1.24, y + 1.56, z + sd * 0.32, 0, 0, sd * 0.3);
+  });
+  /* 腿：四条短粗 */
+  [[-0.8, -0.45], [-0.8, 0.45], [0.7, -0.45], [0.7, 0.45]].forEach(function (q) {
+    b.box('rkYakD', 0.26, 0.70, 0.26, x + q[0], y + 0.35, z + q[1]);
+  });
+  /* 尾（带毛） */
+  b.cyl('rkYakD', 0.10, 0.14, 0.9, 5, x - 1.35, y + 0.85, z, 0, 0, 0.25);
+  b.sph('rkYakD', 0.22, x - 1.5, y + 0.42, z, 0.9, 1.5, 0.9);
+}
+
+/* ---------------- 经幡 / 玛尼堆 / 树 ---------------- */
+function rkFlagLine(b, x0, y0, z0, x1, y1, z1, n) {
+  const cols = ['rkFlagB', 'rkFlagW', 'rkFlagR', 'rkFlagG', 'rkFlagY'];
+  const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  const ry = Math.atan2(dx, dz);
+  b.box('rkRope', 0.03, 0.03, len, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, ry, 0);
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    const x = x0 + dx * t, z = z0 + dz * t;
+    const y = y0 + dy * t - Math.sin(t * Math.PI) * 0.5;
+    b.box(cols[i % 5], 0.32, 0.40, 0.04, x, y - 0.22, z, 0, ry, 0);
+  }
+}
+
+function rkMani(b, x, z) {
+  for (let i = 0; i < 8; i++) {
+    const t = i / 7, r = 0.85 - t * 0.55;
+    const n = 6 - Math.floor(t * 3);
+    for (let k = 0; k < n; k++) {
+      const a = k / n * Math.PI * 2 + i * 0.6;
+      b.box(i % 3 ? 'rkStone' : 'rkStoneL', 0.28, 0.20, 0.26,
+        x + Math.cos(a) * r, RK_GY + 0.18 + i * 0.15, z + Math.sin(a) * r, 0, a, 0);
+    }
+  }
+  b.cyl('rkBeam', 0.05, 0.06, 2.4, 5, x, RK_GY + 1.9, z);
+  b.box('rkFlagW', 0.24, 0.36, 0.04, x + 0.14, RK_GY + 2.4, z);
+}
+
+function rkTrees(b) {
+  [[-19.0, 12.0, 6.5], [17.5, 12.5, 5.8], [20.0, -2.0, 5.0]].forEach(function (q, i) {
+    b.cyl('rkBark', 0.22, 0.30, q[2] * 0.6, 6, q[0], RK_GY + q[2] * 0.3, q[1]);
+    b.sph(i % 2 ? 'rkLeaf' : 'rkLeafD', 1.35, q[0], RK_GY + q[2] * 0.85, q[1], 1.1, 0.95, 1.1);
+    b.sph('rkLeaf', 0.95, q[0] + 0.4, RK_GY + q[2] * 1.02, q[1] - 0.3, 1.0, 0.9, 1.0);
+  });
+  /* 院外草地上的小灌木 */
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2;
+    b.sph(i % 2 ? 'rkGrassD' : 'rkLeafD', 0.5 + rkR(i * 3.3) * 0.3,
+      Math.cos(a) * 16.5, RK_GY + 0.30, Math.sin(a) * 13.0, 1.25, 0.7, 1.2);
+  }
+}
+
+/* ---------------- 人物 ---------------- */
+function rkPeople(b) {
+  const base = { skin: 'rkSkin', hair: 'rkHair', ink: 'rkInk', belt: 'rkBelt', shoe: 'rkShoe', hat: 'none' };
+  function F(o) {
+    const q = {};
+    for (const k in base) q[k] = base[k];
+    for (const k in o) q[k] = o[k];
+    q.b = b;
+    buildFig(q);
+  }
+  const G = RK_GY + 0.12;
+  /* 藏族妇女（深色藏袍 + 头巾） */
+  F({ x: -4.0, y: G, z: 5.0, ry: 0.6, s: 0.94, coat: 'rkRobeA', hat: 'cap', hatKey: 'rkHat' });
+  F({ x: 2.4, y: G, z: 4.2, ry: 2.4, s: 0.92, coat: 'rkRobeB', hat: 'cap', hatKey: 'rkHat' });
+  /* 小孩 */
+  F({ x: -2.6, y: G, z: 5.6, ry: 0.2, s: 0.68, coat: 'rkRobeC' });
+  /* 老人（在门口） */
+  F({ x: 0.4, y: G, z: 3.4, ry: 3.0, s: 0.90, coat: 'rkRobeA', hat: 'cap', hatKey: 'rkHat' });
+}
+
+/* ---------------- 总装 ---------------- */
+function buildRkAll() {
+  const g = new T.Group();
+  scene.add(g);
+  const b = new Builder();
+
+  rkBase(b);
+  const house = rkMainHouse(b);
+  rkYard(b);
+  rkSmallHouse(b, -17.0, 3.0, 6.2, 5.0, 0);
+  rkSmallHouse(b, 15.5, -5.5, 5.6, 4.6, 0);
+  rkBarleyRack(b, 8.0, 12.6);
+  rkFuel(b);
+  rkYak(b, -15.0, 12.5, 0);
+  rkYak(b, -13.0, 14.5, 1);
+  rkMani(b, 10.4, 3.2);
+  rkTrees(b);
+  rkPeople(b);
+
+  /* 经幡：从主屋顶四角拉向院角 */
+  const RY = house.RY;
+  const cx = house.cx, cz = house.cz, W = house.W, D = house.D;
+  rkFlagLine(b, cx - W / 2, RY + 3.0, cz - D / 2, -12.0, RK_GY + 2.4, 7.5, 12);
+  rkFlagLine(b, cx + W / 2, RY + 3.0, cz - D / 2, 10.0, RK_GY + 2.4, 7.5, 12);
+  rkFlagLine(b, cx - W / 2, RY + 3.0, cz + D / 2, -12.0, RK_GY + 2.0, -9.5, 10);
+  rkFlagLine(b, cx + W / 2, RY + 3.0, cz + D / 2, 10.0, RK_GY + 2.0, -9.5, 10);
+
+  b.build(g, { noOutline: ['rkGrass', 'rkGrassD', 'rkLeaf', 'rkLeafD', 'rkBarley', 'rkBarleyD'] });
+
+  /* 灯光：高原强光 + 廊下暖光 */
+  [[0, 6.0, 9.0, 7.0, 22.0], [0, 10.0, -2.0, 5.0, 18.0],
+   [-17, 3.0, 3.0, 3.0, 12.0], [15, 3.0, -5.5, 2.8, 12.0], [8, 3.0, 12.6, 2.4, 10.0]]
+    .forEach(function (q) {
+      const lp = new T.PointLight(0xfff0d0, q[3], q[4], 2);
+      lp.position.set(q[0], q[1], q[2]);
+      scene.add(lp);
+    });
+}
+
+  /* ================= 第 32 套：白塔小村落（village / VL） =================
+   一座白塔 + 六户崩科民居，沿三级台地错落，村道串联。
+   展台 60×44 米，村口朝南（+z）。
+   ==================================================================== */
+const VL_X0 = -30.0, VL_X1 = 30.0;
+const VL_Z0 = -22.0, VL_Z1 = 22.0;
+const VL_GY = 0.55, VL_BB = -1.60;
+
+function vlR(n) { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); }
+
+/* 三级台地高度 */
+const VL_T1 = 0.55, VL_T2 = 1.42, VL_T3 = 2.28;
+
+/* ---------------- 展台 + 三级台地 + 村道 ---------------- */
+function vlBase(b) {
+  const w = VL_X1 - VL_X0, d = VL_Z1 - VL_Z0;
+  const layers = [
+    ['vlSoil', VL_GY, VL_GY - 0.52],
+    ['vlSoilD', VL_GY - 0.52, VL_GY - 1.12],
+    ['vlBaseD', VL_GY - 1.12, VL_BB]
+  ];
+  layers.forEach(function (q) {
+    const hh = q[1] - q[2], yy = (q[1] + q[2]) / 2;
+    b.box(q[0], w - 0.02, hh, 0.03, 0, yy, VL_Z1 - 0.015);
+    b.box(q[0], w - 0.02, hh, 0.03, 0, yy, VL_Z0 + 0.015);
+    b.box(q[0], 0.03, hh, d - 0.02, VL_X1 - 0.015, yy, 0);
+    b.box(q[0], 0.03, hh, d - 0.02, VL_X0 + 0.015, yy, 0);
+  });
+  /* 台地二、三：抬起来的两级缓台 */
+  b.box('vlSoil', 56.0, VL_T2 - VL_GY, 13.0, 0, (VL_T2 + VL_GY) / 2, 2.0);
+  b.box('vlSoil', 54.0, VL_T3 - VL_GY, 18.0, 0, (VL_T3 + VL_GY) / 2, -13.5);
+  /* 台面草甸 */
+  b.box('vlGrass', w - 0.1, 0.10, 14.0, 0, VL_T1 + 0.05, 15.0);
+  b.box('vlGrass', 55.8, 0.10, 12.8, 0, VL_T2 + 0.05, 2.0);
+  b.box('vlGrass', 53.8, 0.10, 17.8, 0, VL_T3 + 0.05, -13.5);
+  /* 两级台地前缘的石坎 */
+  [[8.5, VL_T2], [-4.5, VL_T3]].forEach(function (q, k) {
+    const zz = q[0], hh = q[1] - VL_T1;
+    b.box('vlStoneD', 56.0, 0.24, 0.34, 0, q[1] + 0.02, zz);
+    const n = Math.round(56 / 1.3);
+    for (let r = 0; r < 3; r++) {
+      for (let i = 0; i < n; i++) {
+        if (Math.abs(-28 + (i + 0.5) * 56 / n) < 2.0) continue;  // 村道开口
+        b.box((r + i) % 3 ? 'vlStone' : 'vlStoneL', 56 / n - 0.05, (hh - 0.24) / 3 - 0.04, 0.36,
+          -28 + (i + 0.5) * 56 / n, VL_T1 + 0.10 + (r + 0.5) * (hh - 0.24) / 3, zz);
+      }
+    }
+  });
+  /* 村道：从村口一路向北爬三级台地 */
+  const road = [
+    [0.0, 21.0, 2.6], [0.2, 17.0, 2.6], [0.6, 13.0, 2.5],
+    [0.4, 9.4, 2.5], [0.2, 6.0, 2.4], [-0.2, 2.4, 2.4],
+    [-0.4, -1.0, 2.4], [-0.2, -4.5, 2.5], [0.0, -7.6, 2.8]
+  ];
+  for (let i = 0; i < road.length - 1; i++) {
+    const a = road[i], c2 = road[i + 1];
+    const len = Math.hypot(c2[0] - a[0], c2[1] - a[1]) + 0.4;
+    const ang = Math.atan2(c2[0] - a[0], c2[1] - a[1]);
+    const ya = a[1] > 8.5 ? VL_T1 : (a[1] > -4.5 ? VL_T2 : VL_T3);
+    const yb = c2[1] > 8.5 ? VL_T1 : (c2[1] > -4.5 ? VL_T2 : VL_T3);
+    b.box('vlPath', a[2], 0.10, len, (a[0] + c2[0]) / 2, (ya + yb) / 2 + 0.12,
+      (a[1] + c2[1]) / 2, 0, ang, 0);
+    /* 台地之间的台阶段 */
+    if (Math.abs(ya - yb) > 0.1) {
+      const steps = 4;
+      for (let k = 0; k < steps; k++) {
+        const t = k / (steps - 1);
+        b.box('vlStoneL', a[2] + 0.2, 0.14, 0.46,
+          a[0] + (c2[0] - a[0]) * t, ya + (yb - ya) * t + 0.10, a[1] + (c2[1] - a[1]) * t);
+      }
+    }
+  }
+  /* 村道两侧的碎石 */
+  for (let i = 0; i < 20; i++) {
+    const zz = -8 + i * 1.5;
+    const yy = zz > 8.5 ? VL_T1 : (zz > -4.5 ? VL_T2 : VL_T3);
+    [-1, 1].forEach(function (sd) {
+      b.box(i % 3 ? 'vlStone' : 'vlStoneL', 0.34, 0.16, 0.4,
+        0.2 + sd * (1.8 + vlR(i * 3.1) * 0.5), yy + 0.10, zz, 0, vlR(i * 5.7) * 1.2, 0);
+    });
+  }
+}
+
+/* ---------------- 白塔 ---------------- */
+function vlStupa(b, x, z, y0, s) {
+  const k = s || 1;
+  const y = y0 === undefined ? VL_T3 : y0;
+  /* 方形基座三级 */
+  b.box('vlWhite', 4.2 * k, 0.42 * k, 4.2 * k, x, y + 0.21 * k, z);
+  b.box('vlWhiteD', 3.5 * k, 0.34 * k, 3.5 * k, x, y + 0.59 * k, z);
+  b.box('vlWhite', 2.8 * k, 0.30 * k, 2.8 * k, x, y + 0.91 * k, z);
+  /* 塔瓶覆钵 */
+  b.sph('vlWhite', 1.45 * k, x, y + 1.90 * k, z, 1, 1.06, 1);
+  b.cyl('vlWhite', 0.80 * k, 0.95 * k, 0.34 * k, 16, x, y + 2.45 * k, z);
+  /* 相轮：细柱 + 三层伞盖 */
+  b.cyl('vlGold', 0.14 * k, 0.17 * k, 1.90 * k, 8, x, y + 3.60 * k, z);
+  [0, 1, 2].forEach(function (i) {
+    b.cyl('vlGoldD', (0.52 - i * 0.11) * k, (0.52 - i * 0.11) * k, 0.07 * k, 14,
+      x, y + (3.05 + i * 0.42) * k, z);
+  });
+  /* 塔刹金顶 */
+  b.sph('vlGold', 0.22 * k, x, y + 4.68 * k, z, 1, 1.4, 1);
+  b.cyl('vlGold', 0.05 * k, 0.05 * k, 0.55 * k, 5, x, y + 5.10 * k, z);
+  /* 塔前供台 + 酥油灯 */
+  b.box('vlStoneL', 1.8 * k, 0.34 * k, 1.0 * k, x, y + 0.17 * k, z + 2.9 * k);
+  for (let i = 0; i < 3; i++) {
+    b.cyl('vlCopper', 0.10 * k, 0.08 * k, 0.22 * k, 8, x - 0.5 * k + i * 0.5 * k, y + 0.44 * k, z + 2.9 * k);
+  }
+  return { top: y + 5.10 * k, y: y };
+}
+
+/* ---------------- 玛尼堆 + 矮石墙 ---------------- */
+function vlMani(b, x, z, y) {
+  const yy = y === undefined ? VL_T1 : y;
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8, r = 1.05 - t * 0.7;
+    const n = 7 - Math.floor(t * 4);
+    for (let k = 0; k < n; k++) {
+      const a = k / n * Math.PI * 2 + i * 0.55;
+      b.box(i % 3 ? 'vlStone' : 'vlStoneL', 0.32, 0.20, 0.28,
+        x + Math.cos(a) * r, yy + 0.18 + i * 0.16, z + Math.sin(a) * r, 0, a, 0);
+    }
+  }
+  b.cyl('vlBeam', 0.05, 0.06, 2.6, 5, x, yy + 2.20, z);
+  [-1, 1].forEach(function (sd) {
+    b.box('vlFlagW', 0.24, 0.36, 0.04, x + sd * 0.16, yy + 2.66, z);
+  });
+}
+
+function vlWall(b, x0, z0, x1, z1, y, h) {
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  const ang = Math.atan2(x1 - x0, z1 - z0);
+  const H = h || 0.95;
+  const n = Math.max(2, Math.round(len / 1.4));
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    b.box(i % 3 ? 'vlStone' : 'vlStoneL', 0.42, H, len / n - 0.05,
+      x0 + (x1 - x0) * t, y + H / 2, z0 + (z1 - z0) * t, 0, ang, 0);
+    b.box('vlStoneD', 0.50, 0.10, len / n - 0.03,
+      x0 + (x1 - x0) * t, y + H + 0.05, z0 + (z1 - z0) * t, 0, ang, 0);
+  }
+}
+
+/* ---------------- 井干墙（村居版） ---------------- */
+function vlLogWall(b, cx, cz, len, dir, y0, y1, thick, skip) {
+  const rows = Math.max(3, Math.round((y1 - y0) / 0.24));
+  for (let r = 0; r < rows; r++) {
+    const y = y0 + (r + 0.5) * (y1 - y0) / rows;
+    const hOff = (r % 2 ? 0.05 : -0.05);
+    const key = r % 3 === 0 ? 'vlLogL' : (r % 3 === 1 ? 'vlLog' : 'vlLogD');
+    if (dir === 'x') {
+      const segs = skip || [[-len / 2, len / 2]];
+      segs.forEach(function (sg) {
+        b.box(key, sg[1] - sg[0], 0.21, thick, cx + (sg[0] + sg[1]) / 2, y, cz + hOff);
+      });
+    } else {
+      b.box(key, thick, 0.21, len, cx + hOff, y, cz);
+    }
+  }
+}
+
+function vlWindow(b, x, y, z, w, h, ry) {
+  b.box('vlWin', w * 0.74, h, 0.12, x, y + h / 2, z, 0, ry, 0);
+  b.box('vlWin', w, h * 0.52, 0.12, x, y + h * 0.28, z, 0, ry, 0);
+  b.box('vlWhite', w + 0.20, 0.13, 0.14, x, y + h + 0.08, z + 0.02, 0, ry, 0);
+  b.box('vlWoodD', w + 0.32, 0.08, 0.26, x, y + h + 0.19, z + 0.09, 0, ry, 0);
+}
+
+/* ---------------- 一户民居：石墙 + 井干 + 平顶 ---------------- */
+function vlHouse(b, x, z, y0, W, D, ry) {
+  const Y0 = y0 + 0.16;
+  const H1 = 1.75, H2 = 2.45;
+  b.box('vlStoneL', W + 0.6, 0.24, D + 0.6, x, y0 + 0.14, z);
+  b.box('vlStone', W, H1, D, x, Y0 + H1 / 2, z);
+  for (let i = 0; i < 4; i++) {
+    b.box('vlStoneD', W + 0.04, 0.05, D + 0.04, x, Y0 + 0.32 + i * 0.40, z);
+  }
+  /* 底层门洞（畜圈） */
+  b.box('vlDoorDark', 1.0, 1.25, 0.12, x + W * 0.22, Y0 + 0.62, z + D / 2 + 0.04);
+
+  /* 二层井干墙 + 门 + 窗 */
+  const Y1 = Y0 + H1;
+  vlLogWall(b, x, z + D / 2 - 0.15, W, 'x', Y1, Y1 + H2, 0.30, [[-W / 2, -1.0], [1.4, W / 2]]);
+  vlLogWall(b, x, z - D / 2 + 0.15, W, 'x', Y1, Y1 + H2, 0.30, null);
+  vlLogWall(b, x - W / 2 + 0.15, z, D - 0.28, 'z', Y1, Y1 + H2, 0.30, null);
+  vlLogWall(b, x + W / 2 - 0.15, z, D - 0.28, 'z', Y1, Y1 + H2, 0.30, null);
+  b.box('vlDoor', 1.7, 1.85, 0.12, x + 0.2, Y1 + 0.92, z + D / 2 + 0.04);
+  b.box('vlWhite', 2.0, 0.10, 0.14, x + 0.2, Y1 + 1.90, z + D / 2 + 0.05);
+  vlWindow(b, x - W * 0.26, Y1 + 0.85, z + D / 2 + 0.02, 0.66, 0.82, 0);
+  /* 侧窗 */
+  vlWindow(b, x - W / 2 - 0.02, Y1 + 0.95, z - 0.4, 0.58, 0.75, Math.PI / 2);
+
+  /* 平顶：木梁 + 阿嘎土 + 四周赭红女儿墙 */
+  const RY = Y1 + H2;
+  for (let i = 0; i < 6; i++) {
+    b.box('vlBeam', 0.13, 0.13, D + 0.3, x - W / 2 + 0.3 + i * (W - 0.6) / 5, RY + 0.07, z);
+  }
+  b.box('vlRoof', W + 0.55, 0.16, D + 0.55, x, RY + 0.20, z);
+  b.box('vlRedBrown', W + 0.72, 0.22, 0.28, x, RY + 0.36, z + (D + 0.72) / 2 - 0.14);
+  b.box('vlRedBrown', W + 0.72, 0.22, 0.28, x, RY + 0.36, z - (D + 0.72) / 2 + 0.14);
+  b.box('vlRedBrown', 0.28, 0.22, D + 0.72, x - (W + 0.72) / 2 + 0.14, RY + 0.36, z);
+  b.box('vlRedBrown', 0.28, 0.22, D + 0.72, x + (W + 0.72) / 2 - 0.14, RY + 0.36, z);
+  for (let i = 0; i < 5; i++) {
+    b.box('vlWhite', 0.09, 0.09, 0.05, x - W / 2 + 0.5 + i * (W - 1.0) / 4, RY + 0.36, z + (D + 0.72) / 2);
+  }
+  /* 屋顶一角小经幡杆 */
+  b.cyl('vlBeam', 0.045, 0.06, 1.9, 5, x + W / 2 - 0.3, RY + 1.10, z - D / 2 + 0.3);
+  b.box('vlFlagR', 0.24, 0.36, 0.04, x + W / 2 - 0.16, RY + 1.66, z - D / 2 + 0.3);
+  return { top: RY + 0.5, RY: RY };
+}
+
+/* ---------------- 青稞架 ---------------- */
+function vlRack(b, x, z, y) {
+  const H = 3.4, W = 3.8, D = 2.0;
+  const yy = y === undefined ? VL_T2 : y;
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) {
+    b.cyl('vlBeam', 0.08, 0.10, H, 6, x + q[0] * W / 2, yy + H / 2, z + q[1] * D / 2);
+  });
+  [H * 0.58, H * 0.82, H * 0.98].forEach(function (h, k) {
+    b.cyl('vlBeam', 0.05, 0.05, W + 0.3, 5, x, yy + h, z - D / 2, 0, 0, Math.PI / 2);
+    b.cyl('vlBeam', 0.05, 0.05, W + 0.3, 5, x, yy + h, z + D / 2, 0, 0, Math.PI / 2);
+    for (let i = 0; i < 6; i++) {
+      const px = x - W / 2 + (i + 0.5) * W / 6;
+      b.box('vlBarley', 0.30, 0.54, 0.22, px, yy + h - 0.36, z - D / 2 + 0.08, 0, 0, (k % 2 ? 0.05 : -0.05));
+      if (k > 0) b.box('vlBarleyD', 0.30, 0.50, 0.22, px, yy + h - 0.34, z + D / 2 - 0.08, 0, 0, 0.04);
+    }
+  });
+}
+
+/* ---------------- 牦牛 / 经幡 / 树 / 人物 ---------------- */
+function vlYak(b, x, z, y, k) {
+  const yy = y === undefined ? VL_T1 : y;
+  b.sph('vlYak', 0.95, x, yy + 1.00, z, 1.40, 0.90, 0.86);
+  b.sph('vlYakD', 0.58, x - 0.45, yy + 1.14, z, 1.15, 0.78, 0.9);
+  b.sph('vlYak', 0.40, x + 0.98, yy + 1.04, z, 1.05, 0.95, 0.95);
+  b.box('vlYakD', 0.26, 0.30, 0.38, x + 1.30, yy + 0.96, z);
+  [-1, 1].forEach(function (sd) {
+    b.box('vlHorn', 0.09, 0.30, 0.09, x + 1.05, yy + 1.30, z + sd * 0.20, 0, 0, sd * 0.5);
+    b.box('vlHorn', 0.20, 0.09, 0.09, x + 1.16, yy + 1.45, z + sd * 0.28, 0, 0, sd * 0.3);
+  });
+  [[-0.75, -0.42], [-0.75, 0.42], [0.65, -0.42], [0.65, 0.42]].forEach(function (q) {
+    b.box('vlYakD', 0.24, 0.66, 0.24, x + q[0], yy + 0.33, z + q[1]);
+  });
+  b.cyl('vlYakD', 0.09, 0.12, 0.8, 5, x - 1.25, yy + 0.82, z, 0, 0, 0.25);
+}
+
+function vlFlagLine(b, x0, y0, z0, x1, y1, z1, n) {
+  const cols = ['vlFlagB', 'vlFlagW', 'vlFlagR', 'vlFlagG', 'vlFlagY'];
+  const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  const ry = Math.atan2(dx, dz);
+  b.box('vlRope', 0.03, 0.03, len, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, ry, 0);
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    const x = x0 + dx * t, z = z0 + dz * t;
+    const y = y0 + dy * t - Math.sin(t * Math.PI) * 0.55;
+    b.box(cols[i % 5], 0.30, 0.38, 0.04, x, y - 0.21, z, 0, ry, 0);
+  }
+}
+
+function vlTrees(b) {
+  [[-24.0, 6.0, 6.0, VL_T2], [24.5, 9.0, 5.4, VL_T1], [-21.0, 16.0, 5.0, VL_T1],
+   [22.0, -6.0, 6.4, VL_T3], [-6.0, 17.5, 4.6, VL_T1], [7.0, -17.0, 5.2, VL_T3]]
+    .forEach(function (q, i) {
+      const y = q[3];
+      b.cyl('vlBark', 0.20, 0.28, q[2] * 0.6, 6, q[0], y + q[2] * 0.3, q[1]);
+      b.sph(i % 2 ? 'vlLeaf' : 'vlLeafD', 1.25, q[0], y + q[2] * 0.86, q[1], 1.1, 0.95, 1.1);
+      b.sph('vlLeaf', 0.88, q[0] + 0.35, y + q[2] * 1.02, q[1] - 0.25, 1.0, 0.9, 1.0);
+    });
+  /* 灌木 */
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2;
+    b.sph(i % 2 ? 'vlGrassD' : 'vlLeafD', 0.46 + vlR(i * 3.3) * 0.3,
+      Math.cos(a) * 20.0, VL_T1 + 0.32, 12.0 + Math.sin(a) * 8.0, 1.2, 0.7, 1.15);
+  }
+}
+
+function vlPeople(b) {
+  const base = { skin: 'vlSkin', hair: 'vlHair', ink: 'vlInk', belt: 'vlBelt', shoe: 'vlShoe', hat: 'none' };
+  function F(o) {
+    const q = {};
+    for (const k in base) q[k] = base[k];
+    for (const k in o) q[k] = o[k];
+    q.b = b;
+    buildFig(q);
+  }
+  F({ x: 1.4, y: VL_T2 + 0.12, z: 1.0, ry: 3.0, s: 0.94, coat: 'vlRobeA', hat: 'cap', hatKey: 'vlHat' });
+  F({ x: -1.2, y: VL_T2 + 0.12, z: 3.2, ry: 0.6, s: 0.92, coat: 'vlRobeB', hat: 'cap', hatKey: 'vlHat' });
+  F({ x: 0.6, y: VL_T3 + 0.12, z: -5.2, ry: 0.1, s: 0.95, coat: 'vlRobeA', hat: 'cap', hatKey: 'vlHat' });
+  F({ x: -0.8, y: VL_T3 + 0.12, z: -6.4, ry: 2.2, s: 0.78, coat: 'vlRobeC' });
+  F({ x: 11.0, y: VL_T1 + 0.12, z: 13.6, ry: 1.4, s: 0.93, coat: 'vlRobeB' });
+  F({ x: -14.0, y: VL_T2 + 0.12, z: 3.6, ry: 0.4, s: 0.90, coat: 'vlRobeA' });
+}
+
+/* ---------------- 总装 ---------------- */
+function buildVlAll() {
+  const g = new T.Group();
+  scene.add(g);
+  const b = new Builder();
+
+  vlBase(b);
+  /* 白塔：村中心偏北 */
+  const stupa = vlStupa(b, 0.0, -10.0, VL_T3, 1.28);
+  vlMani(b, -4.2, 17.0, VL_T1);
+  /* 矮石墙：划分地块 */
+  vlWall(b, -20.0, 12.0, -8.0, 12.0, VL_T1, 0.90);
+  vlWall(b, 8.0, 12.5, 20.0, 12.5, VL_T1, 0.90);
+  vlWall(b, -22.0, -1.0, -12.0, -1.0, VL_T2, 0.85);
+  vlWall(b, 12.0, -1.5, 22.0, -1.5, VL_T2, 0.85);
+
+  /* 六户人家：三级台地错落 */
+  vlHouse(b, -15.0, -13.0, VL_T3, 6.2, 5.0, 0);
+  vlHouse(b, 14.5, -14.0, VL_T3, 5.8, 4.6, 0);
+  vlHouse(b, -16.0, 1.5, VL_T2, 6.0, 4.8, 0);
+  vlHouse(b, 16.0, 0.5, VL_T2, 5.6, 4.6, 0);
+  vlHouse(b, -8.5, 5.5, VL_T2, 5.2, 4.2, 0);
+  vlHouse(b, 12.5, 13.0, VL_T1, 5.6, 4.4, 0);
+
+  vlRack(b, -13.0, 9.5, VL_T2);
+  vlRack(b, 13.5, 7.0, VL_T2);
+  vlYak(b, -20.0, 16.5, VL_T1, 0);
+  vlYak(b, -17.5, 18.0, VL_T1, 1);
+  vlYak(b, 19.5, 15.5, VL_T1, 0);
+  vlTrees(b);
+  vlPeople(b);
+
+  /* 经幡：从白塔顶拉向四户屋顶 */
+  const ty = stupa.top - 0.9;
+  vlFlagLine(b, 0, ty, -10.0, -13.0, VL_T3 + 4.6, -12.0, 13);
+  vlFlagLine(b, 0, ty, -10.0, 13.0, VL_T3 + 4.4, -13.6, 13);
+  vlFlagLine(b, 0, ty, -10.0, -14.5, VL_T2 + 4.5, 1.5, 14);
+  vlFlagLine(b, 0, ty, -10.0, 14.5, VL_T2 + 4.2, 0.5, 14);
+
+  b.build(g, { noOutline: ['vlGrass', 'vlGrassD', 'vlLeaf', 'vlLeafD', 'vlBarley', 'vlBarleyD'] });
+
+  /* 灯光 */
+  [[0, 8.0, 2.0, 7.0, 24.0], [0, 7.0, -12.0, 5.0, 20.0],
+   [-15, 4.0, -12.0, 3.0, 14.0], [15, 4.0, -13.0, 3.0, 14.0], [0, 3.0, 16.0, 2.6, 12.0]]
+    .forEach(function (q) {
+      const lp = new T.PointLight(0xfff0d0, q[3], q[4], 2);
+      lp.position.set(q[0], q[1], q[2]);
+      scene.add(lp);
+    });
+}
+
   /* ================= 组装 ================= */
   const TOWER = !!PS.tower;
   const STORE = !!PS.store;
   const CLUB = !!PS.club;
   const WRH = !!PS.wh;
-  if (YSH) {
+  if (VL) {
+    buildVlAll();
+  } else if (RK) {
+    buildRkAll();
+  } else if (TB) {
+    buildTbAll();
+  } else if (HW) {
+    buildHwAll();
+  } else if (YSH) {
     buildYsAll();
   } else if (LH) {
     buildLhAll();
@@ -21830,7 +23252,15 @@ function buildYsAll() {
 
   /* 室内暖光 */
   const LAMPK = cfg(PS.lampK, 1);
-  if (YSH) {
+  if (VL) {
+    /* 村落的灯光已在 buildVlAll() 内按位置布好 */
+  } else if (RK) {
+    /* 藏居的灯光已在 buildRkAll() 内按位置布好 */
+  } else if (TB) {
+    /* 佛寺的灯光已在 buildTbAll() 内按位置布好 */
+  } else if (HW) {
+    /* 公路场景的灯光已在 buildHwAll() 内按位置布好 */
+  } else if (YSH) {
     /* 隐士楼阁的暖点光已在 buildYsAll() 内按位置布好 */
   } else if (LH) {
     /* 灯塔的暖点光已在 buildLhAll() 内按位置布好 */
@@ -22036,23 +23466,23 @@ function buildYsAll() {
   }
 
   const VEG = PS.veg || {};
-  const willowPos = cfg(VEG.willows, (STORE || CLUB || JD || CYB || KFC || RL || LN || RW || SEC || DK || TV || ML || GD || TL || LJ || XS || MG || YL || LH || YSH) ? [] : [[4.0, -4.35, 0.95], [-6.5, 1.95, 0.72]]);
+  const willowPos = cfg(VEG.willows, (STORE || CLUB || JD || CYB || KFC || RL || LN || RW || SEC || DK || TV || ML || GD || TL || LJ || XS || MG || YL || LH || YSH || HW || TB || RK || VL) ? [] : [[4.0, -4.35, 0.95], [-6.5, 1.95, 0.72]]);
   for (let i = 0; i < willowPos.length; i++) {
     scene.add(willow(willowPos[i][0], willowPos[i][1], willowPos[i][2]));
   }
 
-  if (!STORE && !CLUB && !WRH && !JD && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH) {
+  if (!STORE && !CLUB && !WRH && !JD && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH && !HW && !TB && !RK && !VL) {
     boatGroup = buildBoat(5.9, 1.15, Math.PI / 2 + 0.05);
     scene.add(boatGroup);
   }
 
-  const bamPos = cfg(VEG.bamboo, (STORE || CLUB || WRH || JD || CYB || KFC || RL || LN || RW || SEC || DK || TV || ML || GD || TL || LJ || XS || MG || YL || LH || YSH) ? [] : [[-7.0, -4.6, 1.0], [-6.9, 6.9, 0.75]]);
+  const bamPos = cfg(VEG.bamboo, (STORE || CLUB || WRH || JD || CYB || KFC || RL || LN || RW || SEC || DK || TV || ML || GD || TL || LJ || XS || MG || YL || LH || YSH || HW || TB || RK || VL) ? [] : [[-7.0, -4.6, 1.0], [-6.9, 6.9, 0.75]]);
   for (let i = 0; i < bamPos.length; i++) scene.add(bamboo(bamPos[i][0], bamPos[i][1], bamPos[i][2]));
-  const potPos = cfg(VEG.pots, (STORE || CLUB || WRH || JD || CYB || KFC || RL || LN || RW || SEC || DK || TV || ML || GD || TL || LJ || XS || MG || YL || LH || YSH) ? [] : [[1.85, 2.35], [2.1, -2.55]]);
+  const potPos = cfg(VEG.pots, (STORE || CLUB || WRH || JD || CYB || KFC || RL || LN || RW || SEC || DK || TV || ML || GD || TL || LJ || XS || MG || YL || LH || YSH || HW || TB || RK || VL) ? [] : [[1.85, 2.35], [2.1, -2.55]]);
   for (let i = 0; i < potPos.length; i++) scene.add(pot(potPos[i][0], potPos[i][1]));
 
   /* ================= 招牌 / 布幡 / 晾布 ================= */
-  if (!STORE && !CLUB && !WRH && !JD && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH) {
+  if (!STORE && !CLUB && !WRH && !JD && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH && !HW && !TB && !RK && !VL) {
   const plaqueMat = new T.MeshBasicMaterial({ map: TEX.plaque });
   const psz = cfg(PS.plaqueSize, [1.55, 0.46]);
   const plaque = new T.Mesh(new T.PlaneGeometry(psz[0], psz[1]), plaqueMat);
@@ -22076,7 +23506,7 @@ function buildYsAll() {
     'uniform sampler2D map; varying vec2 vUv;\n' +
     'void main(){ gl_FragColor = texture2D(map, vUv); }';
 
-  if (!TOWER && !STORE && !CLUB && !WRH && !JD && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH) {
+  if (!TOWER && !STORE && !CLUB && !WRH && !JD && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH && !HW && !TB && !RK && !VL) {
   const bannerMat = new T.ShaderMaterial({
     uniforms: { uTime: bannerUni.uTime, uAmp: { value: 0.11 }, map: { value: TEX.banner } },
     vertexShader: clothVert, fragmentShader: clothFrag, side: T.DoubleSide
@@ -22104,14 +23534,14 @@ function buildYsAll() {
     vertexShader: clothVert, fragmentShader: clothFrag, side: T.DoubleSide
   });
   const cloths = [];
-  if (!TOWER && !STORE && !CLUB && !WRH && !JD && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH) for (let i = 0; i < 2; i++) {
+  if (!TOWER && !STORE && !CLUB && !WRH && !JD && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH && !HW && !TB && !RK && !VL) for (let i = 0; i < 2; i++) {
     const c = new T.Mesh(new T.PlaneGeometry(0.7, 1.05, 4, 6), clothMat);
     c.position.set(2.62 + i * 0.86, 1.5 - i * 0.05, -1.95);
     c.rotation.y = -0.04 + i * 0.08;
     scene.add(c);
     cloths.push(c);
   }
-  if (!TOWER && !STORE && !CLUB && !WRH && !JD && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH) (function () {
+  if (!TOWER && !STORE && !CLUB && !WRH && !JD && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH && !HW && !TB && !RK && !VL) (function () {
     const b = new Builder();
     const g = new T.Group();
     b.cyl('woodDark', 0.055, 0.065, 2.15, 6, 2.24, 1.07, -1.95);
@@ -22132,7 +23562,7 @@ function buildYsAll() {
   /* ================= 屋檐铜铃 ================= */
   const bells = [];
   (function () {
-    const pos = (STORE || CLUB || JD || CYB || KFC || RL || LN || RW || SEC || DK || TV || ML || GD || TL || LJ || XS || MG || YL || LH || YSH) ? [] : cfg(PS.bellPos, [[2.78, 5.86, 3.08], [2.78, 5.86, -3.86], [-5.98, 5.86, 3.08], [-5.98, 5.86, -3.86]]);
+    const pos = (STORE || CLUB || JD || CYB || KFC || RL || LN || RW || SEC || DK || TV || ML || GD || TL || LJ || XS || MG || YL || LH || YSH || HW || TB || RK || VL) ? [] : cfg(PS.bellPos, [[2.78, 5.86, 3.08], [2.78, 5.86, -3.86], [-5.98, 5.86, 3.08], [-5.98, 5.86, -3.86]]);
     for (let i = 0; i < pos.length; i++) {
       const g = new T.Group();
       g.position.set(pos[i][0], pos[i][1], pos[i][2]);
@@ -22163,7 +23593,7 @@ function buildYsAll() {
     patches.push({ m: p, base: op, x0: x, z0: z });
     return p;
   }
-  if (STORE || CLUB || KFC || RL || LN || RW || SEC || DK || TV || ML || GD || TL || LJ || XS || MG || YL || LH || YSH) {
+  if (STORE || CLUB || KFC || RL || LN || RW || SEC || DK || TV || ML || GD || TL || LJ || XS || MG || YL || LH || YSH || HW || TB || RK || VL) {
     // 玻璃幕面，不做木格窗光斑
   } else if (TOWER) {
     addPatch(4.4, 4.4, -2.05 + 3.2, 1.24, -0.2, 0.1, 0.18);
@@ -22227,7 +23657,7 @@ function buildYsAll() {
     smokes.push(new Smoke(-3.10, 2.20, 6.10, 0.70, 5));
   } else if (JD) {
     smokes.push(new Smoke(DHCX + 0.30, DH_RG + 0.92, DW1 - 0.62, 1.15, 7));
-  } else if (!TOWER && !STORE && !CLUB && !WRH && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH) {
+  } else if (!TOWER && !STORE && !CLUB && !WRH && !CYB && !KFC && !RL && !LN && !RW && !SEC && !DK && !TV && !ML && !GD && !TL && !LJ && !XS && !MG && !YL && !LH && !YSH && !HW && !TB && !RK && !VL) {
     smokes.push(new Smoke(-1.62, FL + 0.88, 0.73, 1.0, 6));
     smokes.push(new Smoke(-3.55, FL + 0.66, -2.3, 1.2, 7));
     smokes.push(new Smoke(2.3, F2 + 0.8, -0.5, 0.9, 5));

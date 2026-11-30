@@ -1771,6 +1771,158 @@
       veg: { willows: [], bamboo: [], pots: [] },
       cam: { theta: 0.52, phi: 1.02, dist: 70, target: [0.00, 10.00, 0.00] }
     }
+,
+
+    highway: {
+      id: 'highway',
+      title: '川西秋日公路',
+      highway: true,
+      figStyle: 'voxel',
+      emis: 1.0,
+      lampK: 1.0,
+      sky: ['#e6f0fb', '#c4d8ee', '#9bb8dc', '#6a88b4'],
+      vig: 'rgba(44,56,72,0.20)',
+      shadowSpan: 32.0,
+      shadowFar: 180,
+      palette: {
+        hwSnow: 0xf4f7fa, hwRock: 0x6a6155, hwRockD: 0x4e463b,
+        hwLarch: 0xd99b2e, hwLarchD: 0xb87a1e, hwTrunk: 0x5a4632,
+        hwGrass: 0xb0a068, hwGravel: 0xa89c88,
+        hwSoil: 0x8d7a5c, hwSoilD: 0x6b5a42, hwBaseD: 0x4a4030,
+        hwAsphalt: 0x4a4f52, hwAsphaltD: 0x35393b, hwLineY: 0xe8c23a, hwLineW: 0xeef0ee,
+        hwGuard: 0xb8c0c4, hwGuardD: 0x7d868a, hwSteelD: 0x6e767c,
+        hwBed: 0x8a8578, hwWater: 0x5f8494, hwStone: 0x9a958a, hwStoneL: 0xc0bcae,
+        hwSignBlue: 0x2f5f9e, hwSignWhite: 0xf0f2f0, hwPole: 0x5a5148, hwWire: 0x2a2a2a,
+        hwCarDark: 0x3a3d42, hwCarWhite: 0xeeeae2, hwCarWhite2: 0xd8d4cc,
+        hwGlass: 0x2a3640, hwTire: 0x1a1a1a, hwRim: 0x9aa0a4,
+        hwLight: 0xc0392b, hwPlate: 0x2a4a8a
+      },
+      emit: {},
+      light: {
+        sun:  { color: 0xfff4e0, i: 1.86, pos: [18.0, 30.0, 14.0] },
+        fill: { color: 0xa8c4e0, i: 0.52, pos: [-20.0, 18.0, -12.0] },
+        hemi: { sky: 0xe8f0f8, ground: 0x6a6048, i: 0.70 },
+        amb:  { color: 0xb8c0c8, i: 0.30 }
+      },
+      veg: { willows: [], bamboo: [], pots: [] },
+      cam: { theta: 1.50, phi: 1.02, dist: 68, target: [0.00, 6.50, -5.00] }
+    }
+,
+
+    tibet: {
+      id: 'tibet',
+      title: '藏传佛寺',
+      tibet: true,
+      figStyle: 'voxel',
+      emis: 1.0,
+      lampK: 1.0,
+      sky: ['#e8f2fb', '#cbdef3', '#a8c2e2', '#7e9ac2'],
+      vig: 'rgba(44,52,66,0.20)',
+      shadowSpan: 30.0,
+      shadowFar: 175,
+      palette: {
+        tbWhite: 0xf2efe6, tbWhiteD: 0xdcd7c8, tbWin: 0x171410,
+        tbRed: 0x9c3b2e, tbRedD: 0x7a2a20, tbRedBrown: 0x8a3a28, tbDoor: 0x6b2418,
+        tbGold: 0xd9b13f, tbGoldD: 0xb08a28, tbWoodD: 0x5a4128,
+        tbCopper: 0xc08a3e, tbCopperD: 0x8a5e22, tbRope: 0x3a3228,
+        tbFlagB: 0x2f5f9e, tbFlagW: 0xf2f0e8, tbFlagR: 0xc0392b,
+        tbFlagG: 0x2f7a4a, tbFlagY: 0xe8c23a,
+        tbStone: 0xa9a496, tbStoneD: 0x7d796c, tbStoneL: 0xc9c4b4,
+        tbGround: 0x9a9166, tbPave: 0xc2bda8, tbPaveD: 0xa8a28e,
+        tbSoil: 0x8d7a5c, tbSoilD: 0x6b5a42, tbBaseD: 0x4a4030,
+        tbSkin: 0xe8bd9a, tbHair: 0x2e2823, tbInk: 0x241f1a,
+        tbBelt: 0x4a4238, tbShoe: 0x332c24, tbHat: 0x2a241e,
+        tbRobeMonk: 0x8a3a28, tbRobeA: 0x3a4a5a, tbRobeB: 0x5a3a28
+      },
+      emit: {},
+      light: {
+        sun:  { color: 0xfff4e0, i: 1.90, pos: [22.0, 30.0, 16.0] },
+        fill: { color: 0xa8c4e0, i: 0.50, pos: [-20.0, 18.0, -14.0] },
+        hemi: { sky: 0xeaf2fa, ground: 0x6a6048, i: 0.68 },
+        amb:  { color: 0xb8c0c8, i: 0.30 }
+      },
+      veg: { willows: [], bamboo: [], pots: [] },
+      cam: { theta: 0.75, phi: 1.05, dist: 60, target: [0.00, 8.00, -2.00] }
+    },
+
+    rongkong: {
+      id: 'rongkong',
+      title: '崩科藏居',
+      rongkong: true,
+      figStyle: 'voxel',
+      emis: 1.0,
+      lampK: 1.0,
+      sky: ['#eaf3fd', '#cfe0f5', '#abc6e6', '#7f9cc4'],
+      vig: 'rgba(46,48,44,0.20)',
+      shadowSpan: 28.0,
+      shadowFar: 170,
+      palette: {
+        rkLog: 0xa06a3c, rkLogD: 0x7a4c28, rkLogL: 0xbb855a, rkBeam: 0x8a5a30,
+        rkWood: 0x9a7048, rkWoodD: 0x63432a, rkDoor: 0x6b4a2a, rkDoorDark: 0x2a2018,
+        rkStone: 0x8a8578, rkStoneD: 0x5f5b50, rkStoneL: 0xb0a99a,
+        rkMud: 0xb0a184, rkMudD: 0x968771, rkSoil: 0x8d7a5c, rkSoilD: 0x6b5a42, rkBaseD: 0x4a4030,
+        rkGrass: 0x9a9a5e, rkGrassD: 0x7c7d48, rkRoof: 0xc9c4b0, rkRoofD: 0xaaa48f,
+        rkRedBrown: 0x8a3a28, rkRed: 0x9c3b2e, rkWhite: 0xf2efe6, rkWin: 0x171410,
+        rkGold: 0xd9b13f, rkBarley: 0xd8b45a, rkBarleyD: 0xb08f3a, rkDung: 0x6b5a3a,
+        rkYak: 0x2a2420, rkYakD: 0x171310, rkHorn: 0xd8cfb8,
+        rkChili: 0xb03a2a, rkCorn: 0xd8b45a, rkRope: 0x3a3228,
+        rkFlagB: 0x2f5f9e, rkFlagW: 0xf2f0e8, rkFlagR: 0xc0392b,
+        rkFlagG: 0x2f7a4a, rkFlagY: 0xe8c23a,
+        rkBark: 0x5a4632, rkLeaf: 0x6f8a45, rkLeafD: 0x546a34,
+        rkSkin: 0xe0b088, rkHair: 0x2e2823, rkInk: 0x241f1a,
+        rkBelt: 0x4a4238, rkShoe: 0x332c24, rkHat: 0x7a3a2a,
+        rkRobeA: 0x3a3a42, rkRobeB: 0x6a2a28, rkRobeC: 0x4a5a6a
+      },
+      emit: {},
+      light: {
+        sun:  { color: 0xfff4e0, i: 1.88, pos: [20.0, 30.0, 16.0] },
+        fill: { color: 0xa8c4e0, i: 0.50, pos: [-18.0, 18.0, -14.0] },
+        hemi: { sky: 0xeaf2fa, ground: 0x6a6450, i: 0.68 },
+        amb:  { color: 0xb8bcc0, i: 0.30 }
+      },
+      veg: { willows: [], bamboo: [], pots: [] },
+      cam: { theta: 0.85, phi: 1.06, dist: 54, target: [0.00, 6.00, -2.00] }
+    },
+
+    village: {
+      id: 'village',
+      title: '白塔村落',
+      village: true,
+      figStyle: 'voxel',
+      emis: 1.0,
+      lampK: 1.0,
+      sky: ['#eaf3fd', '#cfe0f5', '#abc6e6', '#7f9cc4'],
+      vig: 'rgba(46,48,44,0.20)',
+      shadowSpan: 30.0,
+      shadowFar: 175,
+      palette: {
+        vlLog: 0xa06a3c, vlLogD: 0x7a4c28, vlLogL: 0xbb855a, vlBeam: 0x8a5a30,
+        vlWoodD: 0x63432a, vlDoor: 0x6b4a2a, vlDoorDark: 0x2a2018, vlWin: 0x171410,
+        vlStone: 0x8a8578, vlStoneD: 0x5f5b50, vlStoneL: 0xb0a99a,
+        vlSoil: 0x8d7a5c, vlSoilD: 0x6b5a42, vlBaseD: 0x4a4030,
+        vlGrass: 0x9a9a5e, vlGrassD: 0x7c7d48, vlPath: 0x99855f,
+        vlRoof: 0xc9c4b0, vlRedBrown: 0x8a3a28, vlWhite: 0xf2efe6, vlWhiteD: 0xdcd7c8,
+        vlGold: 0xd9b13f, vlGoldD: 0xb08a28, vlCopper: 0xc08a3e,
+        vlBarley: 0xd8b45a, vlBarleyD: 0xb08f3a,
+        vlYak: 0x2a2420, vlYakD: 0x171310, vlHorn: 0xd8cfb8,
+        vlRope: 0x3a3228,
+        vlFlagB: 0x2f5f9e, vlFlagW: 0xf2f0e8, vlFlagR: 0xc0392b,
+        vlFlagG: 0x2f7a4a, vlFlagY: 0xe8c23a,
+        vlBark: 0x5a4632, vlLeaf: 0x6f8a45, vlLeafD: 0x546a34,
+        vlSkin: 0xe0b088, vlHair: 0x2e2823, vlInk: 0x241f1a,
+        vlBelt: 0x4a4238, vlShoe: 0x332c24, vlHat: 0x7a3a2a,
+        vlRobeA: 0x3a3a42, vlRobeB: 0x6a2a28, vlRobeC: 0x4a5a6a
+      },
+      emit: {},
+      light: {
+        sun:  { color: 0xfff4e0, i: 1.86, pos: [-22.0, 30.0, 18.0] },
+        fill: { color: 0xa8c4e0, i: 0.50, pos: [20.0, 18.0, -14.0] },
+        hemi: { sky: 0xeaf2fa, ground: 0x6a6450, i: 0.68 },
+        amb:  { color: 0xb8bcc0, i: 0.30 }
+      },
+      veg: { willows: [], bamboo: [], pots: [] },
+      cam: { theta: 0.80, phi: 1.04, dist: 62, target: [0.00, 6.00, -2.00] }
+    }
   };
 
 
