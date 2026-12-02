@@ -46,7 +46,7 @@
 >
 > 水车磨坊 · 溪畔：`https://marvelous-dot.github.io/city-diorama/mill.html`
 >
-> 总览（23 个在线演示）：`https://marvelous-dot.github.io/city-diorama/gallery.html`
+> 总览（24 个在线演示）：`https://marvelous-dot.github.io/city-diorama/gallery.html`
 >
 > 苏州园林 · 一池三山：`https://marvelous-dot.github.io/city-diorama/garden.html`
 >
@@ -75,6 +75,8 @@
 > 崩科藏居：`https://marvelous-dot.github.io/city-diorama/rongkong.html`
 >
 > 白塔村落：`https://marvelous-dot.github.io/city-diorama/village.html`
+>
+> 微缩城市 CBD：`https://marvelous-dot.github.io/city-diorama/cbd.html`（外部引入 · 体素沙盒，非本仓库构建产物）
 
 ## 预设
 
@@ -660,7 +662,7 @@ tools/              USD / OBJ → 三渲二 的实验脚本（非构建必需）
 ## 已知取舍
 
 - **单个产物约 1.4~1.5 MB**：three.js 占 630 KB，KFC 另带 74 KB 的 SimReady 资产。换来的是「双击就能看、断网也能看」，这个交换在演示场景里是划算的。
-- **全量预设有 32 个产物约 51 MB**：所以 `dist/` 不进版本库，`docs/` 只放二十三个在线演示。
+- **全量预设有 32 个产物约 51 MB**：所以 `dist/` 不进版本库，`docs/` 放二十四份在线演示（含一份外部引入）。
 - **软件渲染下帧率很低**：无 GPU 的截图环境约 3 fps，真机 GPU 上是满帧。
 - **旗舰预设机位拉到 232 米**：外环扩到 134×124 后，相机 `far` 提到 1000、雾推到 130~520，否则远处新区会被裁掉。
 
